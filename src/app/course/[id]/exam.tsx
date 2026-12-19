@@ -1,0 +1,42 @@
+import { addDays } from 'date-fns';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+
+import { useSubmit, WhenField } from '@/components/forms';
+import { Banner, Button, Field, Screen, T } from '@/components/ui';
+import { addExam } from '@/lib/data';
+import { isoDate, parseLocal, validTime } from '@/lib/dates';
+
+export default function NewExam() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [title, setTitle] = useState('Final exam');
+  const [date, setDate] = useState(isoDate(addDays(new Date(), 30)));
+  const [start, setStart] = useState('09:00');
+  const [end, setEnd] = useState('12:00');
+  const [venue, setVenue] = useState('');
+  const [instructions, setInstructions] = useState('');
+
+  const { busy, error, submit } = useSubmit(async () => {
+    const startsAt = parseLocal(date, start);
+    const endsAt = validTime(end) ? parseLocal(date, end) : null;
+    if (!startsAt || !endsAt) throw new Error('Enter the date as YYYY-MM-DD and times as HH:MM.');
+    if (endsAt <= startsAt) throw new Error('The exam must end after it starts.');
+    await addExam({ courseId: id, title, startsAt, endsAt, venue, instructions });
+    router.back();
+  });
+
+  return (
+    <Screen edges={['bottom']}>
+      {error ? <Banner tone="danger">{error}</Banner> : null}
+      <Field label="Title" value={title} onChangeText={setTitle} />
+      <WhenField label="Starts" date={date} time={start} onDate={setDate} onTime={setStart} />
+      <Field label="Ends at" value={end} onChangeText={setEnd} placeholder="HH:MM" keyboardType="numbers-and-punctuation" />
+      <Field label="Venue" value={venue} onChangeText={setVenue} placeholder="Main Hall" />
+      <Field label="Instructions" value={instructions} onChangeText={setInstructions} multiline placeholder="Bring student ID. No phones." />
+      <T variant="small" muted>
+        Students see this in their exam timetable and are reminded a day and an hour before.
+      </T>
+      <Button title="Schedule exam" onPress={submit} loading={busy} disabled={!title.trim()} />
+    </Screen>
+  );
+}

@@ -1,0 +1,3 @@
+-- Local demo data is created from the app (sign up, then promote yourself):
+--   update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'you@example.com');
+-- Admins approve lecturers in the app's Admin screen.

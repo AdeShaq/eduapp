@@ -1,0 +1,96 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
+
+import { Banner, Button, Field, Screen, Segmented, T } from '@/components/ui';
+import { errorMessage, supabase } from '@/lib/supabase';
+import { space } from '@/theme';
+
+export default function SignUp() {
+  const [role, setRole] = useState<'student' | 'lecturer'>('student');
+  const [fullName, setFullName] = useState('');
+  const [department, setDepartment] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  async function submit() {
+    if (password.length < 8) {
+      setError('Use at least 8 characters for your password.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { data: { full_name: fullName.trim(), role, department: department.trim() || null } },
+    });
+    setBusy(false);
+    if (error) setError(errorMessage(error));
+    else if (!data.session) setDone(true); // email confirmation is on
+  }
+
+  if (done) {
+    return (
+      <Screen edges={[]}>
+        <Banner tone="accent">
+          Almost there. We sent a confirmation link to {email.trim()}. Open it, then sign in.
+        </Banner>
+        <Button title="Back to sign in" onPress={() => router.back()} />
+      </Screen>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Screen edges={[]}>
+        <View style={{ gap: space.lg }}>
+          <View style={{ gap: space.xs }}>
+            <T variant="label">I am a</T>
+            <Segmented
+              options={[
+                { label: 'Student', value: 'student' },
+                { label: 'Lecturer', value: 'lecturer' },
+              ]}
+              value={role}
+              onChange={setRole}
+            />
+            {role === 'lecturer' ? (
+              <T variant="small" muted>
+                An admin approves lecturer accounts before you can create courses.
+              </T>
+            ) : null}
+          </View>
+          {error ? <Banner tone="danger">{error}</Banner> : null}
+          <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
+          <Field label="Department" value={department} onChangeText={setDepartment} placeholder="Optional" />
+          <Field
+            label="University email"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+          />
+          <Field
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoComplete="new-password"
+            hint="At least 8 characters"
+          />
+          <Button
+            title="Create account"
+            onPress={submit}
+            loading={busy}
+            disabled={!fullName.trim() || !email.trim() || !password}
+          />
+        </View>
+      </Screen>
+    </KeyboardAvoidingView>
+  );
+}
