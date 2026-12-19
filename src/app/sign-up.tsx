@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import { Banner, Button, Field, Screen, Segmented, T } from '@/components/ui';
+import { goBack } from '@/lib/nav';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { space } from '@/theme';
 
@@ -39,7 +39,7 @@ export default function SignUp() {
         <Banner tone="accent">
           Almost there. We sent a confirmation link to {email.trim()}. Open it, then sign in.
         </Banner>
-        <Button title="Back to sign in" onPress={() => router.back()} />
+        <Button title="Back to sign in" onPress={() => goBack('/sign-in')} />
       </Screen>
     );
   }

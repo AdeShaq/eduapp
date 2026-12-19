@@ -1,10 +1,10 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useSubmit } from '@/components/forms';
 import { Banner, Button, Card, Field, Ionicons, Row, Screen, T } from '@/components/ui';
+import { goBack } from '@/lib/nav';
 import { checkIn } from '@/lib/data';
 import { errorMessage } from '@/lib/supabase';
 import type { ClassSession } from '@/lib/types';
@@ -42,7 +42,7 @@ export default function CheckIn() {
           <T variant="heading">You’re checked in</T>
           <T muted>Your attendance has been recorded.</T>
         </Card>
-        <Button title="Done" onPress={() => router.back()} />
+        <Button title="Done" onPress={() => goBack('/')} />
       </Screen>
     );
   }

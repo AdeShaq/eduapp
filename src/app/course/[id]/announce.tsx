@@ -1,8 +1,9 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { useSubmit } from '@/components/forms';
 import { Banner, Button, Field, Screen, T } from '@/components/ui';
+import { goBack } from '@/lib/nav';
 import { postAnnouncement } from '@/lib/data';
 
 export default function Announce() {
@@ -11,7 +12,7 @@ export default function Announce() {
   const [body, setBody] = useState('');
   const { busy, error, submit } = useSubmit(async () => {
     await postAnnouncement(id, title, body);
-    router.back();
+    goBack(`/course/${id}`);
   });
 
   return (

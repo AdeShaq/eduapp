@@ -1,9 +1,10 @@
 import { addDays } from 'date-fns';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { useSubmit, WhenField } from '@/components/forms';
 import { Banner, Button, Field, Screen, T } from '@/components/ui';
+import { goBack } from '@/lib/nav';
 import { addAssignment } from '@/lib/data';
 import { isoDate, parseLocal } from '@/lib/dates';
 
@@ -19,7 +20,7 @@ export default function NewAssignment() {
     if (!due) throw new Error('Enter the due date as YYYY-MM-DD and time as HH:MM.');
     if (due.getTime() < Date.now()) throw new Error('The due date is in the past.');
     await addAssignment(id, title, description, due);
-    router.back();
+    goBack(`/course/${id}`);
   });
 
   return (

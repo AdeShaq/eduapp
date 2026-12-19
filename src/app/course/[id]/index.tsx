@@ -5,6 +5,7 @@ import { Alert, Platform, Share, View } from 'react-native';
 
 import { AssignmentRow, ExamRow, SessionCard } from '@/components/items';
 import { Banner, Button, Card, Empty, Row, Screen, Section, T } from '@/components/ui';
+import { goBack } from '@/lib/nav';
 import { useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import {
@@ -214,7 +215,7 @@ export default function CourseScreen() {
             confirm('Leave this course?', 'Its classes will disappear from your timetable.', 'Leave', () =>
               run(async () => {
                 await leaveCourse(id, me.id);
-                router.back();
+                goBack('/courses');
               }),
             )
           }

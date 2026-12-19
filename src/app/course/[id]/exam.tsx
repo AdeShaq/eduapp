@@ -1,9 +1,10 @@
 import { addDays } from 'date-fns';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { useSubmit, WhenField } from '@/components/forms';
 import { Banner, Button, Field, Screen, T } from '@/components/ui';
+import { goBack } from '@/lib/nav';
 import { addExam } from '@/lib/data';
 import { isoDate, parseLocal, validTime } from '@/lib/dates';
 
@@ -22,7 +23,7 @@ export default function NewExam() {
     if (!startsAt || !endsAt) throw new Error('Enter the date as YYYY-MM-DD and times as HH:MM.');
     if (endsAt <= startsAt) throw new Error('The exam must end after it starts.');
     await addExam({ courseId: id, title, startsAt, endsAt, venue, instructions });
-    router.back();
+    goBack(`/course/${id}`);
   });
 
   return (

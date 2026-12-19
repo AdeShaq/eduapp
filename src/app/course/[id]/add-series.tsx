@@ -1,10 +1,11 @@
 import { addWeeks } from 'date-fns';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useSubmit } from '@/components/forms';
 import { Banner, Button, Field, Row, Screen, Segmented, T } from '@/components/ui';
+import { goBack } from '@/lib/nav';
 import { addSeries } from '@/lib/data';
 import { isoDate, validDate, validTime, WEEKDAYS } from '@/lib/dates';
 import type { SessionKind } from '@/lib/types';
@@ -28,7 +29,7 @@ export default function AddSeries() {
     if (!validDate(startsOn) || !validDate(endsOn)) throw new Error('Dates must look like 2027-01-15.');
     if (endsOn < startsOn) throw new Error('The last week must be after the first.');
     await addSeries({ courseId: id, kind, weekday, startTime: pad(start), endTime: pad(end), location, startsOn, endsOn });
-    router.back();
+    goBack(`/course/${id}`);
   });
 
   return (
