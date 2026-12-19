@@ -4,7 +4,11 @@
 
 EduAPP is a mobile-first timetable and notification app for university students and lecturers. Students always know where their next class is, and hear about a cancellation or room change the moment it happens, not after they've walked across campus.
 
-**Status:** in development, V1
+**Status:** V1 built, preparing for release
+
+| Today | This week | Inbox |
+| --- | --- | --- |
+| ![Today](docs/screenshots/today.webp) | ![This week](docs/screenshots/week.webp) | ![Inbox](docs/screenshots/inbox.webp) |
 
 ## The problem
 
@@ -31,6 +35,12 @@ At most universities, a class timetable lives in a PDF, a noticeboard or a class
 - Lecturer accounts are approved by an admin before they can manage courses.
 - Sign-ups can be limited to the university's email domain.
 - Students only ever see their own courses, inbox and attendance.
+
+| A moved class | Exam timetable | Lecturer: weekly pattern |
+| --- | --- | --- |
+| ![A moved class](docs/screenshots/class-moved.webp) | ![Exam timetable](docs/screenshots/exams.webp) | ![Lecturer view](docs/screenshots/lecturer-weekly-pattern.webp) |
+
+*Screens show demo data.*
 
 ## Built with
 
