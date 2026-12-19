@@ -14,6 +14,7 @@ Built with Expo (React Native, Expo Router, TypeScript) and Supabase (Postgres, 
 | --- | --- |
 | Schema, access rules, notification fan-out | `supabase/migrations/20261219000001_init.sql` |
 | Realtime + Expo push delivery (pg_net) | `supabase/migrations/20261219000002_realtime_push.sql` |
+| Locks the RPC API down to what the app calls | `supabase/migrations/20261219000003_lock_down_functions.sql` |
 | Schema tests (in-memory Postgres) | `supabase/tests/schema.test.mjs` |
 | Screens | `src/app/` (Expo Router) |
 | Data access, offline cache, notifications | `src/lib/` |
@@ -27,7 +28,7 @@ Built with Expo (React Native, Expo Router, TypeScript) and Supabase (Postgres, 
 ## Setup
 
 1. **Create a Supabase project** at <https://supabase.com>.
-2. **Apply the migrations.** Either paste both files from `supabase/migrations/` into the SQL editor in order, or use the CLI:
+2. **Apply the migrations.** Either paste the three files from `supabase/migrations/` into the SQL editor in order, or use the CLI:
    ```bash
    npx supabase link --project-ref <your-ref>
    npx supabase db push

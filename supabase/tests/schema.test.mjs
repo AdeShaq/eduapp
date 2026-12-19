@@ -9,10 +9,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, describe, test } from 'node:test';
 
-const migration = readFileSync(
-  new URL('../migrations/20261219000001_init.sql', import.meta.url),
-  'utf8',
-);
+const read = (name) => readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8');
+const migration = read('20261219000001_init.sql');
+const lockdown = read('20261219000003_lock_down_functions.sql');
 
 const AUTH_STUB = `
   create role anon nologin;
@@ -30,10 +29,12 @@ const AUTH_STUB = `
   grant execute on function auth.uid() to authenticated;
 `;
 
+// Mirrors Supabase's defaults (every function executable by API roles), so the
+// lock-down migration is tested against the same starting point.
 const GRANTS = `
-  grant usage on schema public to authenticated;
+  grant usage on schema public to anon, authenticated;
   grant all on all tables in schema public to authenticated;
-  grant execute on all functions in schema public to authenticated;
+  grant execute on all functions in schema public to anon, authenticated;
 `;
 
 /** @type {PGlite} */
@@ -63,6 +64,7 @@ before(async () => {
   await db.exec(AUTH_STUB);
   await db.exec(migration);
   await db.exec(GRANTS);
+  await db.exec(lockdown);
 
   ids.admin = await signUp('admin@uni.edu', { full_name: 'Ada Admin' });
   await db.query(`update profiles set role = 'admin' where id = $1`, [ids.admin]);
@@ -200,6 +202,17 @@ describe('notifications', () => {
     assert.ok(kinds.includes('announcement'));
     assert.ok(kinds.includes('assignment'));
     assert.ok(kinds.includes('exam'));
+  });
+
+  test('nobody can call notify_course directly to spam students', async () => {
+    await assert.rejects(
+      as(ids.outsider, `select notify_course($1, 'system', 'Free money', 'click here', '{}'::jsonb)`, [ids.course]),
+      /permission denied/,
+    );
+    await assert.rejects(
+      as(ids.lecturer, `select notify_course($1, 'system', 'x', 'y', '{}'::jsonb)`, [ids.course]),
+      /permission denied/,
+    );
   });
 
   test('users only see their own inbox', async () => {
