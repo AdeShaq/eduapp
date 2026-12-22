@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "898223196482",
+    "project_id": "eduapp-o41vgl",
+    "storage_bucket": "eduapp-o41vgl.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:898223196482:android:0bfd98e81fd2210a8f20db",
+        "android_client_info": {
+          "package_name": "app.eduapp.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBqSL-N9UjsCQWlIpxNxDO3JShPu97m_6w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
