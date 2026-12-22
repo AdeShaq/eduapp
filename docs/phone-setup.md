@@ -89,7 +89,7 @@ On the phone, allow notifications when asked. Then open **Profile → Enable pus
 
 | Phone | Test | Model and OS version | Date | Result |
 | --- | --- | --- | --- | --- |
-| Android | Cancelled-class push | | | Not tried yet |
+| Android | Cancelled-class push | To be added | 23 Dec 2026 | Passed: the alert arrived on the phone |
 | Android | Class reminder | | | Not tried yet |
 | Android | QR check-in | | | Not tried yet |
 
