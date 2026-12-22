@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
-import type { ColorValue } from 'react-native';
+import type { ColorValue , Platform } from 'react-native';
 
 import { Ionicons, type IconName } from '@/components/ui';
 import { useMe } from '@/lib/auth';
@@ -25,7 +25,8 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: p.accent,
         tabBarInactiveTintColor: p.muted,
-        tabBarStyle: { backgroundColor: p.surface, borderTopColor: p.line },
+        // The web default of 49 clips the Plex label; phones size the bar themselves.
+        tabBarStyle: [{ backgroundColor: p.surface, borderTopColor: p.line }, Platform.OS === 'web' && { height: 56 }],
         tabBarLabelStyle: { fontFamily: font.medium, fontSize: 10, lineHeight: 14 },
         sceneStyle: { backgroundColor: p.bg },
       }}>
