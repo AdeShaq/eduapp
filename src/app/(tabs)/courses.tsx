@@ -1,29 +1,25 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Banner, Button, CourseDot, Empty, Field, Header, List, ListRow, Screen, Section, text } from '@/components/ui';
+import { CodeInput } from '@/components/code-input';
+import { toast } from '@/components/toast';
+import { Banner, Button, Card, CourseTile, Empty, Header, List, ListRow, Screen, Section, Skeleton, T } from '@/components/ui';
 import { canTeach, useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import { joinCourse, listCourses } from '@/lib/data';
 import { errorMessage } from '@/lib/supabase';
 import type { Course } from '@/lib/types';
-import { font, space, usePalette } from '@/theme';
+import { font, space } from '@/theme';
 
 function CourseRow({ c, showLecturer }: { c: Course; showLecturer: boolean }) {
-  const p = usePalette();
   return (
     <ListRow
       onPress={() => router.push(`/course/${c.id}`)}
-      leading={<CourseDot color={c.color} />}
-      title={
-        <Text style={[text.label, { color: p.text }]} numberOfLines={2}>
-          <Text style={{ fontFamily: font.monoMedium }}>{c.code}</Text>
-          {'  '}
-          {c.title}
-        </Text>
-      }
-      sub={[showLecturer ? c.lecturer?.full_name : null, c.semester].filter(Boolean).join(' · ') || undefined}
+      leading={<CourseTile code={c.code} color={c.color} size={52} />}
+      title={c.title}
+      titleStyle={{ fontFamily: font.semibold, fontSize: 16 }}
+      sub={[c.code, showLecturer ? c.lecturer?.full_name : null, c.semester].filter(Boolean).join(' · ')}
       chevron
     />
   );
@@ -43,6 +39,7 @@ export default function Courses() {
     try {
       const c = await joinCourse(code);
       setCode('');
+      toast(`You joined ${c.code}`);
       router.push(`/course/${c.id}`);
     } catch (e) {
       setError(errorMessage(e));
@@ -63,25 +60,17 @@ export default function Courses() {
       />
 
       {me.role === 'student' ? (
-        <View style={{ gap: space.sm }}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm }}>
-            <View style={{ flex: 1 }}>
-              <Field
-                label="Join with a course code"
-                value={code}
-                onChangeText={(t) => setCode(t.toUpperCase())}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                maxLength={6}
-                placeholder="K7QM2X"
-                mono
-                onSubmitEditing={join}
-              />
-            </View>
-            <Button title="Join" onPress={join} loading={busy} disabled={code.trim().length !== 6} />
+        <Card style={{ gap: space.lg, padding: space.xl }}>
+          <View style={{ gap: 2 }}>
+            <T variant="heading">Join a course</T>
+            <T variant="small" tone="secondary">
+              Type the 6-character code your lecturer shared
+            </T>
           </View>
+          <CodeInput label="Course code" value={code} onChange={setCode} onSubmit={join} />
           {error ? <Banner tone="danger">{error}</Banner> : null}
-        </View>
+          <Button title="Join course" onPress={join} loading={busy} disabled={code.length !== 6} />
+        </Card>
       ) : null}
 
       {me.role === 'lecturer' && !me.lecturer_approved ? (
@@ -95,11 +84,13 @@ export default function Courses() {
               <CourseRow key={c.id} c={c} showLecturer={!teacher} />
             ))}
           </List>
-        ) : courses.loading ? null : (
+        ) : courses.loading ? (
+          <Skeleton />
+        ) : (
           <Empty
             icon="book-outline"
             title={teacher ? 'No courses yet' : 'Not enrolled in any course'}
-            body={teacher ? 'Create one, add its weekly classes and share the join code' : me.role === 'student' ? 'Enter the code your lecturer gave you' : undefined}
+            body={teacher ? 'Create one, add its weekly classes and share the join code' : me.role === 'student' ? 'Join one above and its classes appear in your week' : undefined}
           />
         )}
       </Section>

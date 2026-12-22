@@ -3,20 +3,22 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Share, Text, View } from 'react-native';
 
+import { toast } from '@/components/toast';
 import { AssignmentRow, ExamRow, SessionRow } from '@/components/items';
 import {
   Banner,
   Button,
   Card,
-  CourseDot,
+  Hero,
   Empty,
-  Icon,
+  IconChip,
   Keycaps,
   List,
   ListRow,
   Row,
   Screen,
   Section,
+  Skeleton,
   T,
   text,
   type IconName,
@@ -108,168 +110,183 @@ export default function CourseScreen() {
   }
 
   return (
-    <Screen edges={[]} refreshing={course.refreshing} onRefresh={() => [course, sessions, news, assignments, exams].forEach((q) => q.refresh())}>
+    <>
       <Stack.Screen options={{ title: c.code }} />
-      <View style={{ gap: 6 }}>
-        <Row>
-          <CourseDot color={c.color} />
-          <Text style={[text.meta, { color: p.text2, fontFamily: font.monoMedium }]}>{c.code}</Text>
-          {c.semester ? (
-            <T variant="small" tone="muted">
-              {c.semester}
+      <Screen
+        edges={[]}
+        refreshing={course.refreshing}
+        onRefresh={() => [course, sessions, news, assignments, exams].forEach((q) => q.refresh())}>
+        <Hero color={c.color} ghost={c.code} style={{ paddingTop: 56 }}>
+          <View style={{ gap: 2 }}>
+            <T variant="label" color="rgba(255, 255, 255, 0.86)">
+              {[c.code, c.semester].filter(Boolean).join(' · ')}
+            </T>
+            <T variant="title" color="#FFFFFF">
+              {c.title}
+            </T>
+          </View>
+          {manage ? (
+            <T variant="label" color="#FFFFFF">
+              {students.data ?? '–'} student{students.data === 1 ? '' : 's'}
+            </T>
+          ) : c.lecturer?.full_name ? (
+            <T variant="label" color="#FFFFFF">
+              {c.lecturer.full_name}
             </T>
           ) : null}
-        </Row>
-        <T variant="title">{c.title}</T>
-        {c.lecturer?.full_name && !manage ? <T tone="secondary">{c.lecturer.full_name}</T> : null}
-      </View>
+        </Hero>
 
-      {error ? <Banner tone="danger">{error}</Banner> : null}
+        {error ? <Banner tone="danger">{error}</Banner> : null}
 
-      {manage ? (
-        <Card style={{ gap: space.lg, padding: space.xl }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <T variant="small" tone="secondary">
-              Join code
-            </T>
-            <Text style={[text.meta, { color: p.muted }]}>
-              {students.data ?? '–'} student{students.data === 1 ? '' : 's'}
-            </Text>
-          </View>
-          <Keycaps code={c.join_code} />
+        {manage ? (
+          <Card style={{ gap: space.lg, padding: space.xl }}>
+            <View style={{ gap: 2 }}>
+              <T variant="heading">Join code</T>
+              <T variant="small" tone="secondary">
+                Students type this under Courses to join
+              </T>
+            </View>
+            <Keycaps code={c.join_code} size="lg" />
+            <Button
+              title="Share code"
+              kind="secondary"
+              icon="share-outline"
+              onPress={() => Share.share({ message: `Join ${c.code} ${c.title} on EduAPP with code ${c.join_code}` })}
+            />
+          </Card>
+        ) : null}
+
+        {manage ? (
+          <Section title="Add">
+            <List>
+              {ADD_ACTIONS.map((a) => (
+                <ListRow
+                  key={a.path}
+                  leading={<IconChip name={a.icon} />}
+                  title={a.title}
+                  sub={a.sub}
+                  onPress={() => router.push(`/course/${id}/${a.path}` as never)}
+                  chevron
+                />
+              ))}
+            </List>
+          </Section>
+        ) : null}
+
+        <Section title="Next two weeks">
+          {sessions.data?.length ? (
+            <List>
+              {sessions.data.map((s) => (
+                <SessionRow key={s.id} s={s} />
+              ))}
+            </List>
+          ) : sessions.loading ? (
+            <Skeleton />
+          ) : (
+            <Empty
+              icon="calendar-clear-outline"
+              title="No classes scheduled"
+              body={manage ? 'Add a weekly class to build the timetable' : undefined}
+            />
+          )}
+        </Section>
+
+        {manage && series.data?.length ? (
+          <Section title="Weekly pattern">
+            {series.data.map((s) => {
+              return (
+                <Card key={s.id} style={{ gap: space.md }}>
+                  <View style={{ gap: 2 }}>
+                    <Text style={[text.label, { color: p.text }]}>
+                      {WEEKDAYS[s.weekday - 1]}{' '}
+                      <Text style={{ fontFamily: font.semibold }}>
+                        {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+                      </Text>{' '}
+                      · {s.kind}
+                    </Text>
+                    <T variant="small" tone="secondary">
+                      {s.location || 'No room set'} · until {format(parseLocal(s.ends_on, '00:00') ?? new Date(s.ends_on), 'd MMM yyyy')}
+                    </T>
+                  </View>
+                  <Row>
+                    <Button title="Change all" kind="secondary" containerStyle={{ flex: 1 }} onPress={() => changeSeries(s)} />
+                    <Button title="Cancel all" kind="danger" containerStyle={{ flex: 1 }} onPress={() => cancelSeries(s)} />
+                  </Row>
+                </Card>
+              );
+            })}
+          </Section>
+        ) : null}
+
+        <Section title="Announcements">
+          {news.data?.length ? (
+            <List>
+              {news.data.map((a) => (
+                <ListRow
+                  key={a.id}
+                  title={a.title}
+                  sub={a.body || undefined}
+                  trailing={
+                    <Text style={[text.meta, { color: p.muted, alignSelf: 'flex-start', marginTop: 2 }]}>{relative(a.created_at)}</Text>
+                  }
+                />
+              ))}
+            </List>
+          ) : (
+            <Empty icon="megaphone-outline" title="No announcements" />
+          )}
+        </Section>
+
+        <Section title="Assignments">
+          {assignments.data?.length ? (
+            <List>
+              {assignments.data.map((a) => (
+                <AssignmentRow
+                  key={a.id}
+                  a={a}
+                  onPress={
+                    manage ? () => confirm('Delete this assignment?', a.title, 'Delete', () => run(() => deleteAssignment(a.id))) : null
+                  }
+                />
+              ))}
+            </List>
+          ) : (
+            <Empty icon="document-text-outline" title="Nothing due" />
+          )}
+        </Section>
+
+        <Section title="Exams">
+          {exams.data?.length ? (
+            <List>
+              {exams.data.map((e) => (
+                <ExamRow
+                  key={e.id}
+                  e={e}
+                  onPress={manage ? () => confirm('Delete this exam?', e.title, 'Delete', () => run(() => deleteExam(e.id))) : null}
+                />
+              ))}
+            </List>
+          ) : (
+            <Empty icon="school-outline" title="No exams scheduled" />
+          )}
+        </Section>
+
+        {me.role === 'student' ? (
           <Button
-            title="Share code"
-            kind="secondary"
-            icon="share-outline"
-            onPress={() => Share.share({ message: `Join ${c.code} ${c.title} on EduAPP with code ${c.join_code}` })}
+            title="Leave course"
+            kind="danger"
+            onPress={() =>
+              confirm('Leave this course?', 'Its classes disappear from your timetable.', 'Leave', () =>
+                run(async () => {
+                  await leaveCourse(id, me.id);
+                  toast(`You left ${c.code}`);
+                  goBack('/courses');
+                }),
+              )
+            }
           />
-        </Card>
-      ) : null}
-
-      {manage ? (
-        <Section title="Add">
-          <List>
-            {ADD_ACTIONS.map((a) => (
-              <ListRow
-                key={a.path}
-                leading={<Icon name={a.icon} />}
-                title={a.title}
-                sub={a.sub}
-                onPress={() => router.push(`/course/${id}/${a.path}` as never)}
-                chevron
-              />
-            ))}
-          </List>
-        </Section>
-      ) : null}
-
-      <Section title="Next two weeks">
-        {sessions.data?.length ? (
-          <List>
-            {sessions.data.map((s) => (
-              <SessionRow key={s.id} s={s} />
-            ))}
-          </List>
-        ) : (
-          <Empty icon="calendar-clear-outline" title="No classes scheduled" body={manage ? 'Add a weekly class to build the timetable' : undefined} />
-        )}
-      </Section>
-
-      {manage && series.data?.length ? (
-        <Section title="Weekly pattern">
-          {series.data.map((s) => {
-            return (
-              <Card key={s.id} style={{ gap: space.md }}>
-                <View style={{ gap: 2 }}>
-                  <Text style={[text.label, { color: p.text }]}>
-                    {WEEKDAYS[s.weekday - 1]}{' '}
-                    <Text style={{ fontFamily: font.monoMedium }}>
-                      {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
-                    </Text>{' '}
-                    · {s.kind}
-                  </Text>
-                  <T variant="small" tone="secondary">
-                    {s.location || 'No room set'} · until {format(parseLocal(s.ends_on, '00:00') ?? new Date(s.ends_on), 'd MMM yyyy')}
-                  </T>
-                </View>
-                <Row>
-                  <Button
-                    title="Change all"
-                    kind="secondary"
-                    style={{ flex: 1 }}
-                    onPress={() => changeSeries(s)}
-                  />
-                  <Button title="Cancel all" kind="danger" style={{ flex: 1 }} onPress={() => cancelSeries(s)} />
-                </Row>
-              </Card>
-            );
-          })}
-        </Section>
-      ) : null}
-
-      <Section title="Announcements">
-        {news.data?.length ? (
-          <List>
-            {news.data.map((a) => (
-              <ListRow
-                key={a.id}
-                title={a.title}
-                sub={a.body || undefined}
-                trailing={<Text style={[text.meta, { color: p.muted, alignSelf: 'flex-start', marginTop: 2 }]}>{relative(a.created_at)}</Text>}
-              />
-            ))}
-          </List>
-        ) : (
-          <Empty icon="megaphone-outline" title="No announcements" />
-        )}
-      </Section>
-
-      <Section title="Assignments">
-        {assignments.data?.length ? (
-          <List>
-            {assignments.data.map((a) => (
-              <AssignmentRow
-                key={a.id}
-                a={a}
-                onPress={manage ? () => confirm('Delete this assignment?', a.title, 'Delete', () => run(() => deleteAssignment(a.id))) : () => {}}
-              />
-            ))}
-          </List>
-        ) : (
-          <Empty icon="document-text-outline" title="Nothing due" />
-        )}
-      </Section>
-
-      <Section title="Exams">
-        {exams.data?.length ? (
-          <List>
-            {exams.data.map((e) => (
-              <ExamRow
-                key={e.id}
-                e={e}
-                onPress={manage ? () => confirm('Delete this exam?', e.title, 'Delete', () => run(() => deleteExam(e.id))) : () => {}}
-              />
-            ))}
-          </List>
-        ) : (
-          <Empty icon="school-outline" title="No exams scheduled" />
-        )}
-      </Section>
-
-      {me.role === 'student' ? (
-        <Button
-          title="Leave course"
-          kind="danger"
-          onPress={() =>
-            confirm('Leave this course?', 'Its classes disappear from your timetable.', 'Leave', () =>
-              run(async () => {
-                await leaveCourse(id, me.id);
-                goBack('/courses');
-              }),
-            )
-          }
-        />
-      ) : null}
-    </Screen>
+        ) : null}
+      </Screen>
+    </>
   );
 }

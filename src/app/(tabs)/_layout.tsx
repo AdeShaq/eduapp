@@ -1,48 +1,42 @@
+import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { Platform, type ColorValue } from 'react-native';
+import { useEffect } from 'react';
 
-import { Ionicons, type IconName } from '@/components/ui';
+import { TabBar } from '@/components/tab-bar';
 import { useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import { unreadCount } from '@/lib/data';
+import type { Profile } from '@/lib/types';
 import { useLiveUpdates } from '@/lib/useLiveUpdates';
-import { font, usePalette } from '@/theme';
+import { useWelcomed } from '@/lib/welcome';
+import { usePalette } from '@/theme';
 
-const icon = (name: IconName, active: IconName) =>
-  function TabBarIcon({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) {
-    return <Ionicons name={focused ? active : name} color={color as string} size={size} />;
-  };
+function LiveUpdates({ me }: { me: Profile }) {
+  useLiveUpdates(me);
+  return null;
+}
 
 export default function TabsLayout() {
   const me = useMe();
   const p = usePalette();
-  useLiveUpdates(me);
+  const welcomed = useWelcomed(me.id);
   const { data: unread } = useCachedQuery(`unread-${me.id}`, unreadCount);
 
+  useEffect(() => {
+    if (welcomed === false) router.push('/welcome');
+  }, [welcomed]);
+
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: p.accent,
-        tabBarInactiveTintColor: p.muted,
-        // The web default of 49 clips the Plex label; phones size the bar themselves.
-        tabBarStyle: [{ backgroundColor: p.surface, borderTopColor: p.line }, Platform.OS === 'web' && { height: 56 }],
-        tabBarLabelStyle: { fontFamily: font.medium, fontSize: 10, lineHeight: 14 },
-        sceneStyle: { backgroundColor: p.bg },
-      }}>
-      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('today-outline', 'today') }} />
-      <Tabs.Screen name="week" options={{ title: 'Week', tabBarIcon: icon('calendar-outline', 'calendar') }} />
-      <Tabs.Screen name="courses" options={{ title: 'Courses', tabBarIcon: icon('book-outline', 'book') }} />
-      <Tabs.Screen
-        name="inbox"
-        options={{
-          title: 'Inbox',
-          tabBarIcon: icon('notifications-outline', 'notifications'),
-          tabBarBadge: unread ? (unread > 99 ? '99+' : unread) : undefined,
-          tabBarBadgeStyle: { backgroundColor: p.accent, color: p.onPrimary, fontFamily: font.monoMedium, fontSize: 10 },
-        }}
-      />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-outline', 'person') }} />
-    </Tabs>
+    <>
+      {/* Asks for notification permission, so it waits until the welcome has explained why. */}
+      {welcomed ? <LiveUpdates me={me} /> : null}
+      <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, animation: 'shift', sceneStyle: { backgroundColor: p.bg } }}>
+        <Tabs.Screen name="index" options={{ title: 'Today' }} />
+        <Tabs.Screen name="week" options={{ title: 'Week' }} />
+        <Tabs.Screen name="courses" options={{ title: 'Courses' }} />
+        <Tabs.Screen name="inbox" options={{ title: 'Inbox', tabBarBadge: unread ? (unread > 99 ? '99+' : unread) : undefined }} />
+        <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      </Tabs>
+    </>
   );
 }

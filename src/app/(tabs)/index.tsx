@@ -1,9 +1,10 @@
 import { format } from 'date-fns';
 import { router } from 'expo-router';
 
-import { AssignmentRow, ExamRow, NextClassBoard } from '@/components/items';
+import { GetStarted } from '@/components/get-started';
+import { AssignmentRow, ClassHero, ExamRow } from '@/components/items';
 import { blocksFrom, Timeline } from '@/components/timeline';
-import { Banner, Button, Card, Empty, Header, List, Screen, Section, T } from '@/components/ui';
+import { Banner, Button, Empty, Header, List, Screen, Section, Skeleton } from '@/components/ui';
 import { canTeach, useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import { sessionsBetween, upcomingAssignments, upcomingExams } from '@/lib/data';
@@ -54,16 +55,40 @@ export default function Today() {
       ) : null}
 
       {next ? (
-        <NextClassBoard s={next} onCheckIn={me.role === 'student' ? () => router.push('/check-in') : undefined} />
+        <ClassHero
+          s={next}
+          onPress={() => router.push(`/session/${next.id}`)}
+          action={
+            me.role === 'student' && new Date(next.starts_at).getTime() - now < 15 * 60e3 ? (
+              <Button
+                title="Check in"
+                kind="inverse"
+                icon="qr-code-outline"
+                onPress={() => router.push('/check-in')}
+                style={{ minHeight: 44 }}
+              />
+            ) : undefined
+          }
+        />
       ) : null}
 
-      <Section title="Today">
-        {todays.length || todaysExams.length ? (
-          <Timeline day={today} blocks={blocksFrom(todays, todaysExams)} now={now} />
-        ) : sessions.loading ? null : (
-          <Empty icon="sunny-outline" title="No classes today" body={next ? `Next is ${next.course?.code} on ${format(new Date(next.starts_at), 'EEEE')}` : undefined} />
-        )}
-      </Section>
+      {/* One group, so nothing is left behind when there is no card to show. */}
+      <>
+        <GetStarted teacher={teacher} />
+        <Section title="Today">
+          {todays.length || todaysExams.length ? (
+            <Timeline day={today} blocks={blocksFrom(todays, todaysExams)} now={now} />
+          ) : sessions.loading ? (
+            <Skeleton />
+          ) : (
+            <Empty
+              icon="sunny-outline"
+              title="No classes today"
+              body={next ? `Next is ${next.course?.code} on ${format(new Date(next.starts_at), 'EEEE')}` : undefined}
+            />
+          )}
+        </Section>
+      </>
 
       {dueSoon.length ? (
         <Section title="Due this week">
@@ -83,21 +108,6 @@ export default function Today() {
             ))}
           </List>
         </Section>
-      ) : null}
-
-      {(teacher || me.role === 'student') && !sessions.loading && !all.length && !dueSoon.length ? (
-        <Card style={{ gap: 12 }}>
-          <T variant="label">{teacher ? 'Set up your first course' : 'Add your courses'}</T>
-          <T variant="small" tone="secondary">
-            {teacher
-              ? 'Create a course, add its weekly classes, then share the join code with your students.'
-              : 'Ask each lecturer for their 6-character course code and add it under Courses.'}
-          </T>
-          <Button
-            title={teacher ? 'Create a course' : 'Join a course'}
-            onPress={() => router.push(teacher ? '/course/new' : '/courses')}
-          />
-        </Card>
       ) : null}
     </Screen>
   );

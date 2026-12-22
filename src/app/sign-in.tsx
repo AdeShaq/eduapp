@@ -1,13 +1,18 @@
 import { Link } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Banner, Button, Field, Screen, T } from '@/components/ui';
+import { Logo } from '@/components/logo';
+import { Enter } from '@/components/motion';
+import { Banner, Button, Field, T } from '@/components/ui';
 import { errorMessage, supabase } from '@/lib/supabase';
-import { font, space, usePalette } from '@/theme';
+import { BRAND, font, radius, space, usePalette } from '@/theme';
 
 export default function SignIn() {
   const p = usePalette();
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,45 +39,64 @@ export default function SignIn() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
-        <View style={{ gap: space.xs, marginTop: space.xxl }}>
-          <T variant="title">
-            EduAPP
-          </T>
-          <T tone="secondary">Your timetable, class changes and deadlines in one place.</T>
+      <StatusBar style="light" />
+      <ScrollView
+        style={{ backgroundColor: p.bg }}
+        contentContainerStyle={{ flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+        bounces={false}>
+        <View style={[styles.top, { paddingTop: insets.top + 64 }]}>
+          <View style={styles.column}>
+            <Logo size={64} />
+            <Enter index={2} style={{ gap: 4 }}>
+              <T variant="title" color="#FFFFFF" style={{ fontSize: 40, lineHeight: 46 }}>
+                EduAPP
+              </T>
+              <T color="rgba(255, 255, 255, 0.88)" style={{ fontSize: 16, lineHeight: 24 }}>
+                Every class, every change, in your pocket
+              </T>
+            </Enter>
+          </View>
         </View>
+        <Enter index={3} style={[styles.column, styles.form, { paddingBottom: insets.bottom + space.xxl }]}>
+          <View style={{ gap: space.lg }}>
+            {error ? <Banner tone="danger">{error}</Banner> : null}
+            {notice ? <Banner tone="accent">{notice}</Banner> : null}
+            <Field
+              label="University email"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              placeholder="you@university.edu"
+            />
+            <Field
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete="current-password"
+              onSubmitEditing={submit}
+            />
+            <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
+            <Button title="Forgot password" kind="ghost" onPress={forgot} />
+          </View>
 
-        <View style={{ gap: space.lg }}>
-          {error ? <Banner tone="danger">{error}</Banner> : null}
-          {notice ? <Banner tone="accent">{notice}</Banner> : null}
-          <Field
-            label="University email"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            placeholder="you@university.edu"
-          />
-          <Field
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="current-password"
-            onSubmitEditing={submit}
-          />
-          <Button title="Sign in" onPress={submit} loading={busy} disabled={!email || !password} />
-          <Button title="Forgot password" kind="ghost" onPress={forgot} />
-        </View>
-
-        <View style={{ alignItems: 'center', gap: space.xs }}>
-          <T tone="secondary">New here?</T>
-          <Link href="/sign-up" style={{ color: p.accent, fontFamily: font.medium, fontSize: 15, padding: space.sm }}>
-            Create an account
-          </Link>
-        </View>
-      </Screen>
+          <View style={{ alignItems: 'center', gap: space.xs }}>
+            <T tone="secondary">New here?</T>
+            <Link href="/sign-up" style={{ color: p.accent, fontFamily: font.medium, fontSize: 15, padding: space.sm }}>
+              Create an account
+            </Link>
+          </View>
+        </Enter>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  top: { backgroundColor: BRAND, paddingBottom: 40, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl },
+  column: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: space.xxl, gap: space.xxl },
+  form: { paddingTop: space.xxxl },
+});

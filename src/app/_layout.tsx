@@ -5,12 +5,15 @@ import {
   IBMPlexSans_600SemiBold,
   useFonts as useSans,
 } from '@expo-google-fonts/ibm-plex-sans';
+import { BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold, useFonts as useDisplay } from '@expo-google-fonts/bricolage-grotesque';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ToastHost } from '@/components/toast';
 import { Banner, T } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { isConfigured } from '@/lib/supabase';
@@ -35,7 +38,7 @@ function RootStack({ fontsReady }: { fontsReady: boolean }) {
       screenOptions={{
         headerStyle: { backgroundColor: p.bg },
         headerTintColor: p.text,
-        headerTitleStyle: { fontFamily: font.medium, fontSize: 16 },
+        headerTitleStyle: { fontFamily: font.display, fontSize: 18 },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: p.bg },
         headerBackButtonDisplayMode: 'minimal',
@@ -46,6 +49,7 @@ function RootStack({ fontsReady }: { fontsReady: boolean }) {
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="welcome" options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="course/new" options={{ title: 'New course', presentation: 'modal' }} />
         <Stack.Screen name="course/[id]/index" options={{ title: '' }} />
         <Stack.Screen name="course/[id]/add-series" options={{ title: 'Weekly class', presentation: 'modal' }} />
@@ -76,20 +80,24 @@ export default function RootLayout() {
   const scheme = useColorScheme();
   const [sansLoaded, sansError] = useSans({ IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold });
   const [monoLoaded, monoError] = useMono({ IBMPlexMono_400Regular, IBMPlexMono_500Medium });
+  const [displayLoaded, displayError] = useDisplay({ BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold });
   // A font that fails to load falls back to the system face rather than blocking the app.
-  const fontsReady = (sansLoaded || !!sansError) && (monoLoaded || !!monoError);
+  const fontsReady = (sansLoaded || !!sansError) && (monoLoaded || !!monoError) && (displayLoaded || !!displayError);
 
   return (
-    <SafeAreaProvider>
-      <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
-        {isConfigured ? (
-          <AuthProvider>
-            <RootStack fontsReady={fontsReady} />
-          </AuthProvider>
-        ) : (
-          <MissingConfig />
-        )}
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView>
+      <SafeAreaProvider>
+        <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+          {isConfigured ? (
+            <AuthProvider>
+              <RootStack fontsReady={fontsReady} />
+            </AuthProvider>
+          ) : (
+            <MissingConfig />
+          )}
+          <ToastHost />
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

@@ -150,3 +150,18 @@ export async function scheduleReminders(reminders: Reminder[]) {
     });
   }
 }
+
+/** Whether alerts can appear on this phone and class changes can be pushed to it. */
+export async function pushIsOn(): Promise<boolean> {
+  if (!native) return false;
+  return (await hasPermission(false)) && !!(await AsyncStorage.getItem(TOKEN_KEY));
+}
+
+/** Shows a sample alert a few seconds from now, so there's time to leave the app and see it arrive. */
+export async function sendSampleAlert(seconds = 5) {
+  await ensureChannels();
+  await Notifications.scheduleNotificationAsync({
+    content: { title: 'CSC 201 moved to Room 14', body: 'This is a sample. Real class changes look like this.', data: {}, sound: 'default' },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds, channelId: 'updates' },
+  });
+}

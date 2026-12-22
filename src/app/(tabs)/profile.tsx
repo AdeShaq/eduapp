@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { Badge, Banner, Button, Card, Field, Header, Icon, List, ListRow, Screen, Section, Segmented, T } from '@/components/ui';
+import { toast } from '@/components/toast';
+import { Badge, Button, Card, Empty, Field, IconChip, List, ListRow, Screen, Section, Segmented, T } from '@/components/ui';
 import { useAuth, useMe } from '@/lib/auth';
 import { clearCache } from '@/lib/cache';
 import { updateProfile } from '@/lib/data';
-import { registerForPush, unregisterPush } from '@/lib/notifications';
+import { pushIsOn, registerForPush, sendSampleAlert, unregisterPush } from '@/lib/notifications';
 import { errorMessage } from '@/lib/supabase';
-import { space } from '@/theme';
+import { radius, space, usePalette } from '@/theme';
 
 const REMINDER_OPTIONS = [
   { label: 'Off', value: 0 },
@@ -18,12 +19,27 @@ const REMINDER_OPTIONS = [
   { label: '1 h', value: 60 },
 ];
 
+/** "Dr Amina Bello" -> "AB". */
+const initials = (name: string) =>
+  name
+    .trim()
+    .replace(/^(dr|prof|mr|mrs|ms)\.?\s+/i, '')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('') || '?';
+
 export default function Profile() {
+  const p = usePalette();
   const me = useMe();
   const { session, signOut, refreshProfile } = useAuth();
   const [name, setName] = useState(me.full_name);
   const [department, setDepartment] = useState(me.department ?? '');
-  const [msg, setMsg] = useState<{ tone: 'accent' | 'danger' | 'warn'; text: string } | null>(null);
+  // Undefined while checking.
+  const [push, setPush] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    pushIsOn().then(setPush, () => setPush(false));
+  }, []);
   const [saving, setSaving] = useState(false);
 
   async function save(patch: Parameters<typeof updateProfile>[1]) {
@@ -31,9 +47,9 @@ export default function Profile() {
     try {
       await updateProfile(me.id, patch);
       await refreshProfile();
-      setMsg({ tone: 'accent', text: 'Saved' });
+      toast('Saved');
     } catch (e) {
-      setMsg({ tone: 'danger', text: errorMessage(e) });
+      toast(errorMessage(e), 'bad');
     } finally {
       setSaving(false);
     }
@@ -41,7 +57,17 @@ export default function Profile() {
 
   async function enablePush() {
     const problem = await registerForPush(me.id);
-    setMsg(problem ? { tone: 'warn', text: problem } : { tone: 'accent', text: 'This phone will get push notifications' });
+    setPush(!problem);
+    toast(problem ?? 'Notifications are on', problem ? 'bad' : 'good');
+  }
+
+  async function sample() {
+    try {
+      await sendSampleAlert();
+      toast('Coming in 5 seconds. Go to your home screen to see it');
+    } catch (e) {
+      toast(errorMessage(e), 'bad');
+    }
   }
 
   async function out() {
@@ -55,16 +81,41 @@ export default function Profile() {
 
   return (
     <Screen>
-      <Header title={me.full_name || 'Profile'} sub={session?.user.email} action={<Badge label={roleLabel} tone={pending ? 'warn' : 'neutral'} />} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingTop: space.sm }}>
+        <View style={{ width: 68, height: 68, borderRadius: radius.xl, backgroundColor: p.primary, alignItems: 'center', justifyContent: 'center' }}>
+          <T variant="title" color={p.onPrimary}>
+            {initials(me.full_name)}
+          </T>
+        </View>
+        <View style={{ flex: 1, gap: 4 }}>
+          <T variant="title" numberOfLines={2} style={{ fontSize: 26, lineHeight: 30 }}>
+            {me.full_name || 'Profile'}
+          </T>
+          <T variant="small" tone="secondary" numberOfLines={1}>
+            {session?.user.email}
+          </T>
+          <Badge label={roleLabel} tone={pending ? 'warn' : 'accent'} />
+        </View>
+      </View>
 
-      {msg ? <Banner tone={msg.tone}>{msg.text}</Banner> : null}
-
-      <Section title="Class reminders">
-        <T variant="small" tone="secondary">
-          How long before each class this phone reminds you{Platform.OS === 'web' ? '. Reminders run in the mobile app' : ''}
+      <Section title="Notifications">
+        {Platform.OS === 'web' ? (
+          <Empty icon="phone-portrait-outline" title="Alerts arrive on your phone" body="Open EduAPP on your phone to turn them on" />
+        ) : (
+          <List>
+            <ListRow
+              leading={<IconChip name={push ? 'notifications' : 'notifications-off-outline'} tone={push ? 'good' : 'quiet'} />}
+              title={push ? 'On for this phone' : push === false ? 'Off for this phone' : 'Checking'}
+              sub={push === false ? 'Turn them on to hear about cancelled or moved classes' : 'Class changes, announcements, deadlines and exams'}
+              trailing={push === false ? <Button title="Turn on" onPress={enablePush} style={{ minHeight: 40 }} /> : null}
+            />
+            {push ? <ListRow leading={<IconChip name="paper-plane-outline" />} title="Send me a sample" sub="See what an alert looks like" onPress={sample} chevron /> : null}
+          </List>
+        )}
+        <T variant="label" style={{ marginTop: space.sm }}>
+          Remind me before each class
         </T>
         <Segmented options={REMINDER_OPTIONS} value={me.reminder_minutes} onChange={(v) => save({ reminder_minutes: v })} />
-        {Platform.OS !== 'web' ? <Button title="Turn on push for this phone" kind="secondary" icon="notifications-outline" onPress={enablePush} /> : null}
       </Section>
 
       <Section title="Details">
@@ -85,7 +136,7 @@ export default function Profile() {
         <Section title="Admin">
           <List>
             <ListRow
-              leading={<Icon name="shield-checkmark-outline" />}
+              leading={<IconChip name="shield-checkmark-outline" />}
               title="Lecturer approvals"
               sub="Approve lecturer accounts so they can create courses"
               onPress={() => router.push('/admin')}
@@ -94,6 +145,10 @@ export default function Profile() {
           </List>
         </Section>
       ) : null}
+
+      <List>
+        <ListRow leading={<IconChip name="help-buoy-outline" />} title="How EduAPP works" sub="A quick look at the main ideas" onPress={() => router.push('/welcome')} chevron />
+      </List>
 
       <View>
         <Button title="Sign out" kind="danger" icon="log-out-outline" onPress={out} />

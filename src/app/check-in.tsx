@@ -1,28 +1,34 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Form, useSubmit } from '@/components/forms';
-import { Banner, Button, Card, Field, Icon, Row, Screen, T } from '@/components/ui';
+import { Banner, Button, Screen, T } from '@/components/ui';
+import { CodeInput } from '@/components/code-input';
+import { SuccessMark } from '@/components/success';
+import { haptic } from '@/lib/haptics';
 import { goBack } from '@/lib/nav';
 import { checkIn } from '@/lib/data';
 import { errorMessage } from '@/lib/supabase';
 import type { ClassSession } from '@/lib/types';
-import { radius, space, usePalette } from '@/theme';
+import { radius, space } from '@/theme';
 
 const PREFIX = 'eduapp:checkin:';
 
 export default function CheckIn() {
-  const p = usePalette();
   const [code, setCode] = useState('');
   const [scanning, setScanning] = useState(false);
   const [done, setDone] = useState<ClassSession | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const handled = useRef(false);
 
-  const { busy, error, setError, submit } = useSubmit(async () => {
-    const s = await checkIn(code);
+  const finish = (s: ClassSession) => {
+    haptic.success();
     setDone(s);
+  };
+
+  const { busy, error, setError, submit } = useSubmit(async () => {
+    finish(await checkIn(code));
   });
 
   async function startScan() {
@@ -37,13 +43,13 @@ export default function CheckIn() {
   if (done) {
     return (
       <Screen edges={['bottom']}>
-        <Card style={{ borderRadius: radius.xl, padding: space.xl, gap: space.md }}>
-          <Row>
-            <Icon name="checkmark-circle" size={24} color={p.positive} />
-            <T variant="heading">You’re checked in</T>
-          </Row>
-          <T tone="secondary">Your attendance has been recorded.</T>
-        </Card>
+        <View style={{ alignItems: 'center', gap: space.lg, paddingTop: 72, paddingBottom: space.xxl }}>
+          <SuccessMark />
+          <View style={{ alignItems: 'center', gap: 4 }}>
+            <T variant="title">You’re checked in</T>
+            <T tone="secondary">Your attendance has been recorded</T>
+          </View>
+        </View>
         <Button title="Done" onPress={() => goBack('/')} />
       </Screen>
     );
@@ -56,7 +62,7 @@ export default function CheckIn() {
         {error ? <Banner tone="danger">{error}</Banner> : null}
 
         {scanning ? (
-          <View style={{ height: 320, borderRadius: radius.lg, overflow: 'hidden' }}>
+          <View style={{ height: 340, borderRadius: radius.xl, overflow: 'hidden' }}>
             <CameraView
               style={{ flex: 1 }}
               facing="back"
@@ -68,28 +74,32 @@ export default function CheckIn() {
                 const scanned = data.slice(PREFIX.length);
                 setCode(scanned);
                 checkIn(scanned)
-                  .then(setDone)
+                  .then(finish)
                   .catch((e) => setError(errorMessage(e)));
               }}
             />
+            <View pointerEvents="none" style={styles.aim}>
+              <View style={styles.frame} />
+            </View>
           </View>
         ) : Platform.OS !== 'web' ? (
-          <Button title="Scan QR code" icon="scan-outline" kind="secondary" onPress={startScan} />
+          <Button title="Scan QR code" icon="scan-outline" onPress={startScan} />
         ) : null}
 
-        <Field
-          label="Code"
-          value={code}
-          onChangeText={(t) => setCode(t.toUpperCase())}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={6}
-          placeholder="H4KX9P"
-          mono
-          onSubmitEditing={submit}
+        <CodeInput label="Check-in code" value={code} onChange={setCode} onSubmit={submit} />
+        <Button
+          title="Check in"
+          onPress={submit}
+          loading={busy}
+          disabled={code.length !== 6}
+          kind={Platform.OS === 'web' || scanning ? 'primary' : 'secondary'}
         />
-        <Button title="Check in" onPress={submit} loading={busy} disabled={code.trim().length !== 6} />
       </Form>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  aim: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  frame: { width: 220, height: 220, borderRadius: radius.xl, borderWidth: 4, borderColor: '#FFFFFF' },
+});

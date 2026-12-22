@@ -1,73 +1,99 @@
-import { format } from 'date-fns';
+import { differenceInCalendarDays, format } from 'date-fns';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { dateTime, dayLabel, relative, time } from '@/lib/dates';
 import type { Assignment, ClassSession, Exam } from '@/lib/types';
 import { useNow } from '@/lib/useNow';
-import { font, radius, space, usePalette } from '@/theme';
+import { space, usePalette } from '@/theme';
 
-import { Badge, Button, CourseDot, Icon, ListRow, T, text } from './ui';
+import { LiveDot, Press, Progress } from './motion';
+import { Badge, CourseDot, CourseTile, Hero, Icon, ListRow, T, text } from './ui';
 
 const KIND_LABEL = { lecture: 'Lecture', tutorial: 'Tutorial', lab: 'Lab', seminar: 'Seminar' } as const;
 
+const span = (mins: number) => (mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ''}`);
+
 function countdown(startMs: number, endMs: number, now: number) {
-  if (now >= startMs) return `Now · ends ${time(new Date(endMs).toISOString())}`;
-  const mins = Math.round((startMs - now) / 60e3);
-  if (mins < 60) return `In ${mins} min`;
-  const h = Math.floor(mins / 60);
-  if (h < 24) return `In ${h} h ${mins % 60} min`;
-  return dayLabel(new Date(startMs));
+  const mins = Math.max(1, Math.ceil(((now >= startMs ? endMs : startMs) - now) / 60e3));
+  if (now >= startMs) return `${span(mins)} left`;
+  if (mins < 24 * 60) return `In ${span(mins)}`;
+  const days = differenceInCalendarDays(startMs, now);
+  return days === 1 ? 'In 1 day' : `In ${days} days`;
 }
 
-/** The next class, set large like a departure board: time, course, room, countdown. */
-export function NextClassBoard({ s, onCheckIn }: { s: ClassSession; onCheckIn?: () => void }) {
+/**
+ * A class set large in its course's colour: time, course, room and a countdown.
+ * Today leads with it, and the class screen opens with the same block.
+ */
+export function ClassHero({ s, onPress, action }: { s: ClassSession; onPress?: () => void; action?: ReactNode }) {
   const p = usePalette();
-  const now = useNow();
+  const now = useNow(10_000);
   const start = new Date(s.starts_at).getTime();
   const end = new Date(s.ends_at).getTime();
-  const live = now >= start;
-  return (
-    <Pressable onPress={() => router.push(`/session/${s.id}`)} style={({ pressed }) => pressed && { opacity: 0.8 }}>
-      <View style={[styles.board, { backgroundColor: p.surface, borderColor: p.line }]}>
-        <View style={styles.boardTop}>
-          <T variant="small" tone="secondary">
-            {live ? 'Happening now' : 'Next class'}
+  const cancelled = s.status === 'cancelled';
+  const live = !cancelled && now >= start && now < end;
+  const minsToStart = (start - now) / 60e3;
+  // The bar fills through the class, or through the last hour before it.
+  const progress = live ? (now - start) / (end - start) : minsToStart > 0 && minsToStart <= 60 ? 1 - minsToStart / 60 : null;
+  const ink = cancelled ? p.text : '#FFFFFF';
+  const soft = cancelled ? p.text2 : 'rgba(255, 255, 255, 0.86)';
+
+  const body = (
+    <Hero color={s.course?.color} ghost={s.course?.code} off={cancelled}>
+      <View style={styles.heroTop}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          {live ? <LiveDot color="#FFFFFF" size={10} /> : null}
+          <T variant="label" color={ink}>
+            {cancelled ? 'Cancelled' : live ? 'Happening now' : now >= end ? 'Finished' : dayLabel(new Date(s.starts_at))}
           </T>
-          <Text style={[text.meta, { color: p.accent, fontFamily: font.monoMedium }]}>{countdown(start, end, now)}</Text>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
-          <T variant="figure">{time(s.starts_at)}</T>
-          <Text style={[text.meta, { color: p.muted, fontSize: 15 }]}>–{time(s.ends_at)}</Text>
-        </View>
-        <View style={{ gap: 4 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <CourseDot color={s.course?.color} />
-            <Text style={[text.label, { color: p.text, fontFamily: font.monoMedium }]}>{s.course?.code}</Text>
-            <T variant="small" tone="muted">
-              {KIND_LABEL[s.kind]}
-            </T>
+        {!cancelled && now < end ? (
+          <View style={styles.countdown}>
+            <Text style={[text.label, { color: '#FFFFFF', fontVariant: ['tabular-nums'] }]}>{countdown(start, end, now)}</Text>
           </View>
-          <T variant="heading" numberOfLines={2}>
-            {s.course?.title}
-          </T>
-        </View>
-        <View style={[styles.boardFoot, { borderTopColor: p.line }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-            <Icon name="location-outline" size={16} />
-            <T variant="small" tone="secondary" numberOfLines={1}>
-              {s.location || 'Room not set'}
-            </T>
-          </View>
-          {onCheckIn ? <Button title="Check in" kind="secondary" icon="qr-code-outline" onPress={onCheckIn} style={{ minHeight: 36 }} /> : null}
-        </View>
-        {s.status === 'rescheduled' && s.original_starts_at ? (
-          <T variant="small" color={p.warn}>
-            Moved from {dateTime(s.original_starts_at)}
-          </T>
         ) : null}
       </View>
-    </Pressable>
+      <View>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
+          <T variant="figure" color={ink} style={cancelled && { textDecorationLine: 'line-through' }}>
+            {time(s.starts_at)}
+          </T>
+          <T variant="heading" color={soft}>
+            to {time(s.ends_at)}
+          </T>
+        </View>
+        <T variant="heading" color={ink} numberOfLines={3}>
+          {s.course?.title}
+        </T>
+        <T variant="small" color={soft} style={{ marginTop: 2 }}>
+          {s.course?.code} · {KIND_LABEL[s.kind]}
+        </T>
+      </View>
+      {progress !== null ? <Progress value={progress} color="#FFFFFF" track="rgba(255, 255, 255, 0.28)" /> : null}
+      <View style={styles.heroFoot}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+          <Icon name="location" color={soft} />
+          <T variant="label" color={ink} numberOfLines={2} style={{ flex: 1 }}>
+            {s.location || 'Room not set'}
+          </T>
+        </View>
+        {action}
+      </View>
+      {s.status === 'rescheduled' && s.original_starts_at ? (
+        <T variant="small" color={soft}>
+          Moved from {dateTime(s.original_starts_at)}
+        </T>
+      ) : null}
+    </Hero>
+  );
+  return onPress ? (
+    <Press onPress={onPress} scaleTo={0.98}>
+      {body}
+    </Press>
+  ) : (
+    body
   );
 }
 
@@ -93,51 +119,42 @@ export function SessionRow({ s }: { s: ClassSession }) {
   );
 }
 
-export function AssignmentRow({ a, onPress }: { a: Assignment; onPress?: () => void }) {
-  const p = usePalette();
+export function AssignmentRow({ a, onPress }: { a: Assignment; onPress?: (() => void) | null }) {
   const now = useNow();
   const due = new Date(a.due_at).getTime();
   const overdue = due < now;
   const soon = !overdue && due - now < 48 * 3600e3;
   return (
     <ListRow
-      onPress={onPress ?? (() => router.push(`/course/${a.course_id}`))}
-      leading={<CourseDot color={a.course?.color} />}
-      title={a.title}
-      sub={`${a.course?.code ? `${a.course.code} · ` : ''}Due ${dateTime(a.due_at)}`}
-      trailing={
-        <Text style={[text.meta, { color: overdue ? p.danger : soon ? p.warn : p.muted }]}>
-          {overdue ? 'Past due' : relative(a.due_at)}
-        </Text>
+      onPress={onPress === undefined ? () => router.push(`/course/${a.course_id}`) : (onPress ?? undefined)}
+      leading={
+        a.course?.code ? <CourseTile code={a.course.code} color={a.course.color} size={42} /> : <CourseDot color={a.course?.color} />
       }
+      title={a.title}
+      sub={`Due ${dateTime(a.due_at).replace(/^To/, 'to')}`}
+      trailing={<Badge label={overdue ? 'Past due' : relative(a.due_at)} tone={overdue ? 'danger' : soon ? 'warn' : 'neutral'} />}
     />
   );
 }
 
-export function ExamRow({ e, onPress }: { e: Exam; onPress?: () => void }) {
-  const p = usePalette();
+export function ExamRow({ e, onPress }: { e: Exam; onPress?: (() => void) | null }) {
   const seat = e.exam_seats?.[0]?.seat;
   const where = [e.venue, seat && `Seat ${seat}`].filter(Boolean).join(' · ');
   return (
     <ListRow
-      onPress={onPress ?? (() => router.push(`/course/${e.course_id}`))}
-      leading={<CourseDot color={e.course?.color} />}
-      title={`${e.course?.code ? `${e.course.code} · ` : ''}${e.title}`}
+      onPress={onPress === undefined ? () => router.push(`/course/${e.course_id}`) : (onPress ?? undefined)}
+      leading={
+        e.course?.code ? <CourseTile code={e.course.code} color={e.course.color} size={42} /> : <CourseDot color={e.course?.color} />
+      }
+      title={e.title}
       sub={`${dateTime(e.starts_at)}–${time(e.ends_at)}${where ? ` · ${where}` : ''}`}
-      trailing={<Text style={[text.meta, { color: p.muted }]}>{relative(e.starts_at)}</Text>}
+      trailing={<Badge label={relative(e.starts_at)} />}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  board: { borderRadius: radius.xl, borderWidth: StyleSheet.hairlineWidth, padding: space.xl, gap: space.md },
-  boardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  boardFoot: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: space.md,
-    minHeight: 48,
-  },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 32 },
+  countdown: { backgroundColor: 'rgba(8, 10, 30, 0.24)', borderRadius: 999, paddingHorizontal: space.md, paddingVertical: 6 },
+  heroFoot: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 },
 });

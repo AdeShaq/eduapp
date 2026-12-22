@@ -2,7 +2,7 @@ import { isToday } from 'date-fns';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { Button, Empty, Header, Icon, List, ListRow, Screen, Section, text, type IconName } from '@/components/ui';
+import { Button, Empty, Header, IconChip, List, ListRow, Screen, Section, Skeleton, text, type IconName } from '@/components/ui';
 import { useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import { listInbox, markAllRead, markRead } from '@/lib/data';
@@ -32,22 +32,38 @@ function Item({ n }: { n: InboxItem }) {
       onPress={() => open(n)}
       leading={
         <View>
-          <Icon name={ICONS[n.kind]} color={unread ? p.text : p.muted} />
+          <IconChip name={ICONS[n.kind]} tone={!unread ? 'quiet' : n.kind === 'class_changed' ? 'now' : 'accent'} />
           {unread ? (
             <View
               accessibilityLabel="Unread"
-              style={{ position: 'absolute', top: -2, right: -3, width: 7, height: 7, borderRadius: 4, backgroundColor: p.accent }}
+              style={{
+                position: 'absolute',
+                top: -2,
+                right: -2,
+                width: 12,
+                height: 12,
+                borderRadius: 6,
+                borderWidth: 2,
+                borderColor: p.surface,
+                backgroundColor: p.now,
+              }}
             />
           ) : null}
         </View>
       }
       title={
-        <Text style={[text.label, { color: unread ? p.text : p.text2, fontFamily: unread ? font.medium : font.regular }]} numberOfLines={2}>
+        <Text
+          style={[text.label, { color: unread ? p.text : p.text2, fontFamily: unread ? font.semibold : font.regular }]}
+          numberOfLines={2}>
           {n.title}
         </Text>
       }
       sub={n.body || undefined}
-      trailing={<Text style={[text.meta, { color: p.muted, alignSelf: 'flex-start', marginTop: 2 }]}>{relative(n.created_at)}</Text>}
+      trailing={
+        <Text style={[text.meta, { color: p.muted, alignSelf: 'flex-start', marginTop: 2, fontFamily: font.regular }]}>
+          {relative(n.created_at)}
+        </Text>
+      }
     />
   );
 }
@@ -89,7 +105,9 @@ export default function Inbox() {
             </Section>
           ) : null}
         </>
-      ) : inbox.loading ? null : (
+      ) : inbox.loading ? (
+        <Skeleton rows={4} />
+      ) : (
         <Empty
           icon="notifications-off-outline"
           title="Nothing yet"
