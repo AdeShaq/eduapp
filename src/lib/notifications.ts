@@ -42,6 +42,13 @@ async function hasPermission(ask: boolean) {
   return next.granted;
 }
 
+/** Shows the system permission prompt if it hasn't been answered yet. */
+export async function askToNotify(): Promise<boolean> {
+  if (!native) return false;
+  await ensureChannels(); // Android 13+ only shows the prompt once a channel exists.
+  return hasPermission(true);
+}
+
 /**
  * Asks for permission and stores this device's Expo push token so the server
  * can push class changes and announcements. Returns a reason when it can't.
@@ -49,8 +56,7 @@ async function hasPermission(ask: boolean) {
 export async function registerForPush(userId: string): Promise<string | null> {
   if (!native) return 'Push notifications need the iOS or Android app.';
   if (!Device.isDevice) return 'Push notifications need a physical device.';
-  await ensureChannels();
-  if (!(await hasPermission(true))) return 'Notifications are turned off for EduAPP in system settings.';
+  if (!(await askToNotify())) return 'Notifications are turned off for EduAPP in system settings.';
 
   const projectId =
     Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId ?? undefined;
@@ -79,6 +85,7 @@ const MAX_SCHEDULED = 60;
 
 type Reminder = { at: Date; title: string; body: string; data: Record<string, string> };
 
+/** `minutesBefore` 0 means class reminders are off; deadlines and exams still remind. */
 export function buildReminders(
   sessions: ClassSession[],
   assignments: Assignment[],
@@ -88,11 +95,11 @@ export function buildReminders(
 ): Reminder[] {
   const out: Reminder[] = [];
   for (const s of sessions) {
-    if (s.status === 'cancelled') continue;
+    if (!minutesBefore || s.status === 'cancelled') continue;
     const at = new Date(new Date(s.starts_at).getTime() - minutesBefore * 60e3);
     out.push({
       at,
-      title: `${s.course?.code ?? 'Class'} ${minutesBefore ? `in ${minutesBefore} min` : 'starting'}`,
+      title: `${s.course?.code ?? 'Class'} in ${minutesBefore} min`,
       body: `${s.kind[0].toUpperCase()}${s.kind.slice(1)} at ${time(s.starts_at)}${s.location ? ` · ${s.location}` : ''}`,
       data: { session_id: s.id },
     });

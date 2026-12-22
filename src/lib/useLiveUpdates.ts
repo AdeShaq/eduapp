@@ -1,11 +1,11 @@
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { invalidate } from './cache';
 import { sessionsBetween, upcomingAssignments, upcomingExams } from './data';
-import { buildReminders, registerForPush, scheduleReminders } from './notifications';
+import { askToNotify, buildReminders, registerForPush, scheduleReminders } from './notifications';
 import { supabase } from './supabase';
 import type { Profile } from './types';
 
@@ -40,13 +40,23 @@ export function useLiveUpdates(profile: Profile) {
     };
   }, [profile.id]);
 
+  // Reminders can only be scheduled once the permission prompt is answered, so
+  // on first launch they wait for it. They don't wait for the push token, which
+  // needs the network.
+  const [asked, setAsked] = useState(false);
   useEffect(() => {
-    registerForPush(profile.id);
+    askToNotify()
+      .catch(() => false)
+      .then(() => {
+        setAsked(true);
+        return registerForPush(profile.id);
+      })
+      .catch(() => {});
   }, [profile.id]);
 
   // Rebuild local reminders for the next 7 days whenever the timetable may have changed.
   useEffect(() => {
-    if (Platform.OS === 'web') return;
+    if (Platform.OS === 'web' || !asked) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const sync = async () => {
       try {
@@ -73,7 +83,7 @@ export function useLiveUpdates(profile: Profile) {
       clearTimeout(timer);
       supabase.removeChannel(channel);
     };
-  }, [profile.id, profile.reminder_minutes]);
+  }, [asked, profile.id, profile.reminder_minutes]);
 
   // Tapping a notification opens the session or course it is about.
   useEffect(() => {
