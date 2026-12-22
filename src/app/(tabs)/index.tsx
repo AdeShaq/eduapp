@@ -85,7 +85,7 @@ export default function Today() {
         </Section>
       ) : null}
 
-      {!sessions.loading && !all.length && !dueSoon.length ? (
+      {(teacher || me.role === 'student') && !sessions.loading && !all.length && !dueSoon.length ? (
         <Card style={{ gap: 12 }}>
           <T variant="label">{teacher ? 'Set up your first course' : 'Add your courses'}</T>
           <T variant="small" tone="secondary">

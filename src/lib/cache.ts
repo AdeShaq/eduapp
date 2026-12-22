@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { errorMessage } from './supabase';
+import { errorMessage, isNotFound } from './supabase';
 
 // A tiny refresh bus: realtime events and mutations call invalidate() and every
 // mounted query refetches. Keeps screens in sync without a state library.
@@ -10,7 +10,7 @@ export function invalidate() {
   listeners.forEach((fn) => fn());
 }
 
-const PREFIX = 'eduapp.cache.';
+export const PREFIX = 'eduapp.cache.';
 
 export async function clearCache() {
   const keys = await AsyncStorage.getAllKeys();
@@ -44,7 +44,14 @@ export function useCachedQuery<T>(key: string | null, fetcher: () => Promise<T>)
         AsyncStorage.setItem(PREFIX + key, JSON.stringify(fresh)).catch(() => {});
       } catch (e) {
         setError(errorMessage(e));
-        setOffline(true);
+        if (isNotFound(e)) {
+          // Deleted, or no longer visible to this user: the saved copy is wrong, not just old.
+          setData(undefined);
+          setOffline(false);
+          AsyncStorage.removeItem(PREFIX + key).catch(() => {});
+        } else {
+          setOffline(true);
+        }
       } finally {
         setLoading(false);
         setRefreshing(false);

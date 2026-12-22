@@ -42,3 +42,8 @@ example
 /ios
 /android
 .env
+
+# Firebase service account keys (secret; upload to EAS, never commit).
+# google-services.json is not secret and is committed.
+*firebase-adminsdk*.json
+*service-account*.json
