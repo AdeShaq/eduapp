@@ -82,6 +82,5 @@ On the phone, allow notifications when asked. Then open **Profile → Enable pus
 | Android | Cancelled-class push | | | Not tried yet |
 | Android | Class reminder | | | Not tried yet |
 | Android | QR check-in | | | Not tried yet |
-| iPhone | Cancelled-class push | | | Not tried yet |
-| iPhone | Class reminder | | | Not tried yet |
-| iPhone | QR check-in | | | Not tried yet |
+
+iPhone testing is on hold until there is an Apple Developer membership.
