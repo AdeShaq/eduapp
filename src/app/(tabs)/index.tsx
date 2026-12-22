@@ -106,7 +106,7 @@ export default function Today() {
         </Section>
       ) : null}
 
-      {!sessions.loading && !sessions.data?.length && !dueSoon.length ? (
+      {(canTeach(me) || me.role === 'student') && !sessions.loading && !sessions.data?.length && !dueSoon.length ? (
         <Card>
           <T variant="label">Get started</T>
           <T variant="small" muted>

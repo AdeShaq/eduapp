@@ -22,6 +22,7 @@ export default function NewExam() {
     const endsAt = validTime(end) ? parseLocal(date, end) : null;
     if (!startsAt || !endsAt) throw new Error('Enter the date as YYYY-MM-DD and times as HH:MM.');
     if (endsAt <= startsAt) throw new Error('The exam must end after it starts.');
+    if (startsAt.getTime() < Date.now()) throw new Error('The exam date is in the past.');
     await addExam({ courseId: id, title, startsAt, endsAt, venue, instructions });
     goBack(`/course/${id}`);
   });

@@ -16,12 +16,13 @@ import {
   leaveCourse,
   listAnnouncements,
   listSeries,
+  nextInSeries,
   sessionsBetween,
   updateSeries,
   upcomingAssignments,
   upcomingExams,
 } from '@/lib/data';
-import { relative, startOfDay, addDays, WEEKDAYS } from '@/lib/dates';
+import { relative, startOfDay, addDays, parseLocal, WEEKDAYS } from '@/lib/dates';
 import { errorMessage } from '@/lib/supabase';
 import type { ClassSeries } from '@/lib/types';
 import { space, usePalette } from '@/theme';
@@ -54,15 +55,30 @@ export default function CourseScreen() {
   const exams = useCachedQuery(`course-exams-${id}`, () => upcomingExams(id));
 
   const c = course.data;
-  const run = (fn: () => Promise<unknown>) => fn().catch((e) => setError(errorMessage(e)));
+  const run = (fn: () => Promise<unknown>) => {
+    setError(null);
+    return fn().catch((e) => setError(errorMessage(e)));
+  };
 
   const cancelSeries = (s: ClassSeries) =>
     confirm(
       'Cancel remaining classes?',
       `Every upcoming ${WEEKDAYS[s.weekday - 1]} ${s.kind} will be cancelled and students notified.`,
       'Cancel classes',
-      () => run(() => updateSeries({ seriesId: s.id, cancel: true })),
+      () =>
+        run(async () => {
+          const n = await updateSeries({ seriesId: s.id, cancel: true });
+          if (!n) throw new Error('There are no upcoming classes left to cancel.');
+        }),
     );
+
+  // Looks past the two weeks shown here, so a timetable built before term starts can be changed too.
+  const changeSeries = (s: ClassSeries) =>
+    run(async () => {
+      const next = await nextInSeries(s.id);
+      if (!next) throw new Error('There are no upcoming classes left to change.');
+      router.push(`/session/${next.id}?scope=series`);
+    });
 
   if (!c) {
     return (
@@ -134,22 +150,20 @@ export default function CourseScreen() {
       {manage && series.data?.length ? (
         <Section title="Weekly pattern">
           {series.data.map((s) => {
-            const next = sessions.data?.find((x) => x.series_id === s.id && x.status !== 'cancelled');
             return (
               <Card key={s.id}>
                 <T variant="label">
                   {WEEKDAYS[s.weekday - 1]} {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)} · {s.kind}
                 </T>
                 <T variant="small" muted>
-                  {s.location || 'No room set'} · until {format(new Date(s.ends_on), 'd MMM yyyy')}
+                  {s.location || 'No room set'} · until {format(parseLocal(s.ends_on, '00:00') ?? new Date(s.ends_on), 'd MMM yyyy')}
                 </T>
                 <Row style={{ marginTop: space.sm }}>
                   <Button
                     title="Change all"
                     kind="secondary"
                     style={{ flex: 1 }}
-                    disabled={!next}
-                    onPress={() => next && router.push(`/session/${next.id}?scope=series`)}
+                    onPress={() => changeSeries(s)}
                   />
                   <Button title="Cancel all" kind="danger" style={{ flex: 1 }} onPress={() => cancelSeries(s)} />
                 </Row>
