@@ -77,8 +77,11 @@ On the phone, allow notifications when asked. Then open **Profile → Enable pus
 
 ## Results
 
-| Test | Phone and OS version | Date | Result |
-| --- | --- | --- | --- |
-| Cancelled-class push | | | Not tried yet |
-| Class reminder | | | Not tried yet |
-| QR check-in | | | Not tried yet |
+| Phone | Test | Model and OS version | Date | Result |
+| --- | --- | --- | --- | --- |
+| Android | Cancelled-class push | | | Not tried yet |
+| Android | Class reminder | | | Not tried yet |
+| Android | QR check-in | | | Not tried yet |
+| iPhone | Cancelled-class push | | | Not tried yet |
+| iPhone | Class reminder | | | Not tried yet |
+| iPhone | QR check-in | | | Not tried yet |
