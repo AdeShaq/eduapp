@@ -83,7 +83,7 @@ export default function Courses() {
           <Empty
             icon="book-outline"
             title={teacher ? 'No courses yet' : 'Not enrolled in anything yet'}
-            body={teacher ? 'Create one and share its join code.' : 'Enter a join code above.'}
+            body={teacher ? 'Create one and share its join code.' : me.role === 'student' ? 'Enter a join code above.' : undefined}
           />
         )}
       </Section>

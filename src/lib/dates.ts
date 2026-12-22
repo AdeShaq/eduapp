@@ -51,11 +51,15 @@ export function parseLocal(date: string, hhmm: string): Date | null {
   const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date.trim());
   const t = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
   if (!d || !t) return null;
+  if (+t[1] > 23 || +t[2] > 59) return null;
   const out = new Date(+d[1], +d[2] - 1, +d[3], +t[1], +t[2]);
-  return Number.isNaN(out.getTime()) || +t[1] > 23 || +t[2] > 59 ? null : out;
+  // Date rolls 31 February over into March; treat it as a typo instead.
+  return out.getMonth() === +d[2] - 1 && out.getDate() === +d[3] ? out : null;
 }
 
 export const isoDate = (d: Date) => format(d, 'yyyy-MM-dd');
 export const hhmm = (d: Date) => format(d, 'HH:mm');
 export const validTime = (s: string) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(s.trim());
+/** "9:00" -> "09:00", so typed times compare and store consistently. */
+export const padTime = (s: string) => s.trim().padStart(5, '0');
 export const validDate = (s: string) => parseLocal(s, '00:00') !== null;

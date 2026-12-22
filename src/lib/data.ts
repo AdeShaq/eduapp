@@ -67,6 +67,20 @@ export const listSeries = (courseId: string) =>
     supabase.from('class_series').select('*').eq('course_id', courseId).order('weekday').order('start_time'),
   );
 
+export const nextInSeries = async (seriesId: string) => {
+  const rows = await must<{ id: string }[]>(
+    supabase
+      .from('class_sessions')
+      .select('id')
+      .eq('series_id', seriesId)
+      .neq('status', 'cancelled')
+      .gt('starts_at', new Date().toISOString())
+      .order('starts_at')
+      .limit(1),
+  );
+  return rows[0] ?? null;
+};
+
 export const listAnnouncements = (courseId: string) =>
   must<Announcement[]>(
     supabase.from('announcements').select('*').eq('course_id', courseId).order('created_at', { ascending: false }).limit(20),

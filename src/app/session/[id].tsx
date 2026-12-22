@@ -18,7 +18,7 @@ import {
   updateSeries,
   updateSession,
 } from '@/lib/data';
-import { dateTime, hhmm, isoDate, parseLocal, relative, time, timeRange, validTime } from '@/lib/dates';
+import { dateTime, hhmm, isoDate, padTime, parseLocal, relative, time, timeRange, validTime } from '@/lib/dates';
 import type { ClassSession } from '@/lib/types';
 import { space, usePalette } from '@/theme';
 
@@ -108,7 +108,8 @@ function AttendancePanel({ session }: { session: ClassSession }) {
   const list = useCachedQuery(`attendance-${session.id}`, () => attendanceList(session.id));
   // Ticks every 5 s: keeps the countdown current and refreshes the list while open.
   const now = useNow(5000);
-  const open = !!win.data && new Date(win.data.closes_at).getTime() > now;
+  const [closedId, setClosedId] = useState<string | null>(null);
+  const open = !!win.data && win.data.id !== closedId && new Date(win.data.closes_at).getTime() > now;
   const refreshList = list.refresh;
 
   useEffect(() => {
@@ -118,6 +119,11 @@ function AttendancePanel({ session }: { session: ClassSession }) {
 
   const start = useSubmit(async () => {
     await openAttendance(session.id, 10);
+  });
+  const close = useSubmit(async () => {
+    if (!win.data) return;
+    await closeAttendance(win.data.id);
+    setClosedId(win.data.id);
   });
 
   return (
@@ -133,7 +139,8 @@ function AttendancePanel({ session }: { session: ClassSession }) {
           <T variant="mono" color={p.accent}>
             {win.data.code}
           </T>
-          <Button title="Close check-in" kind="secondary" onPress={() => closeAttendance(win.data!.id)} />
+          {close.error ? <Banner tone="danger">{close.error}</Banner> : null}
+          <Button title="Close check-in" kind="secondary" onPress={close.submit} loading={close.busy} />
         </Card>
       ) : (
         <>
@@ -163,17 +170,37 @@ function EditPanel({ session: s, initialScope }: { session: ClassSession; initia
   const [done, setDone] = useState<string | null>(null);
   const cancelled = s.status === 'cancelled';
 
+  // The form can open on a saved copy that is out of date. When the class itself
+  // changes, bring along every field the lecturer hasn't edited, so saving
+  // doesn't put the old room or time back.
+  const [base, setBase] = useState(s);
+  if (base.location !== s.location || base.starts_at !== s.starts_at || base.ends_at !== s.ends_at) {
+    const was = { starts: new Date(base.starts_at), ends: new Date(base.ends_at) };
+    const is = { starts: new Date(s.starts_at), ends: new Date(s.ends_at) };
+    setBase(s);
+    if (location === base.location) setLocation(s.location);
+    if (date === isoDate(was.starts)) setDate(isoDate(is.starts));
+    if (start === hhmm(was.starts)) setStart(hhmm(is.starts));
+    if (end === hhmm(was.ends)) setEnd(hhmm(is.ends));
+  }
+
   const save = useSubmit(async () => {
     setDone(null);
     if (!validTime(start) || !validTime(end)) throw new Error('Times must look like 09:00.');
     if (scope === 'series' && s.series_id) {
-      const startChanged = start !== hhmm(new Date(s.starts_at));
-      const endChanged = end !== hhmm(new Date(s.ends_at));
+      const from = padTime(start);
+      const to = padTime(end);
+      if (to <= from) throw new Error('The class must end after it starts.');
+      const timeChanged = from !== hhmm(new Date(s.starts_at)) || to !== hhmm(new Date(s.ends_at));
+      const roomChanged = location.trim() !== s.location;
+      if (!timeChanged && !roomChanged && !note.trim()) throw new Error('Nothing has changed yet.');
       const n = await updateSeries({
         seriesId: s.series_id,
-        location: location !== s.location ? location.trim() : undefined,
-        startTime: startChanged ? start : undefined,
-        endTime: endChanged ? end : undefined,
+        location: roomChanged ? location.trim() : undefined,
+        // Always sent as a pair: a class moved on its own has different times, and
+        // changing only one end could leave it finishing before it starts.
+        startTime: timeChanged ? from : undefined,
+        endTime: timeChanged ? to : undefined,
         note: note.trim() || undefined,
       });
       setDone(`Updated ${n} upcoming class${n === 1 ? '' : 'es'}. Students have been notified.`);
@@ -182,13 +209,24 @@ function EditPanel({ session: s, initialScope }: { session: ClassSession; initia
       const endsAt = parseLocal(date, end);
       if (!startsAt || !endsAt) throw new Error('Enter the date as YYYY-MM-DD.');
       if (endsAt <= startsAt) throw new Error('The class must end after it starts.');
+      const changed =
+        location.trim() !== s.location ||
+        startsAt.getTime() !== new Date(s.starts_at).getTime() ||
+        endsAt.getTime() !== new Date(s.ends_at).getTime();
+      const message = note.trim();
+      if (!changed && message && message === s.note) throw new Error('Students already have this message.');
+      if (!changed && !message) throw new Error('Nothing has changed yet.');
       await updateSession(s.id, {
         location: location.trim(),
         starts_at: startsAt.toISOString(),
         ends_at: endsAt.toISOString(),
-        note: note.trim() || s.note,
+        note: message || s.note,
       });
-      setDone('Saved. Enrolled students have been notified.');
+      setDone(
+        cancelled && (!message || message === s.note)
+          ? 'Saved. This class is still cancelled, so students were not notified.'
+          : 'Saved. Enrolled students have been notified.',
+      );
     }
     setNote('');
   });

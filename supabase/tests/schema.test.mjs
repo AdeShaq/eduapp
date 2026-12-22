@@ -12,6 +12,7 @@ import { before, describe, test } from 'node:test';
 const read = (name) => readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8');
 const migration = read('20261219000001_init.sql');
 const lockdown = read('20261219000003_lock_down_functions.sql');
+const messages = read('20261222000004_class_change_messages.sql');
 
 const AUTH_STUB = `
   create role anon nologin;
@@ -65,6 +66,7 @@ before(async () => {
   await db.exec(migration);
   await db.exec(GRANTS);
   await db.exec(lockdown);
+  await db.exec(messages);
 
   ids.admin = await signUp('admin@uni.edu', { full_name: 'Ada Admin' });
   await db.query(`update profiles set role = 'admin' where id = $1`, [ids.admin]);
@@ -133,6 +135,12 @@ describe('courses and timetable', () => {
     assert.equal(new Date(sessions.rows[0].starts_at).getUTCHours(), 9);
   });
 
+  test('admins can create courses, students cannot', async () => {
+    const insert = `insert into courses (code, title, lecturer_id) values ('ADM1', 'Admin course', $1)`;
+    await as(ids.admin, insert, [ids.admin]);
+    await assert.rejects(as(ids.student, insert, [ids.student]), /row-level security/);
+  });
+
   test('outsider sees nothing until joining with the code', async () => {
     const before = await as(ids.outsider, 'select * from class_sessions');
     assert.equal(before.rows.length, 0);
@@ -192,6 +200,57 @@ describe('notifications', () => {
 
   test('another lecturer cannot call update_series', async () => {
     await assert.rejects(as(ids.other, 'select update_series($1, p_cancel => true)', [ids.series]), /Not allowed/);
+  });
+
+  describe('edits to one class', () => {
+    const edit = (set) => as(ids.lecturer, `update class_sessions set ${set} where id = $1`, [ids.edited]);
+    const newest = async (from) => (await inbox(ids.student)).slice(from);
+    const count = async () => (await inbox(ids.student)).length;
+
+    before(async () => {
+      const { rows } = await as(ids.lecturer, `select id from class_sessions where series_id = $1 order by starts_at desc limit 1`, [ids.series]);
+      ids.edited = rows[0].id;
+    });
+
+    test('a message on its own reaches the inbox; an empty save does not', async () => {
+      const n = await count();
+      await edit(`note = 'Bring laptops'`);
+      const rows = await newest(n);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].title, 'CSC101 message');
+      assert.match(rows[0].body, /: Bring laptops$/);
+      await edit(`location = location`);
+      assert.equal(await count(), n + 1);
+    });
+
+    test('a new end time is announced', async () => {
+      const n = await count();
+      await edit(`ends_at = ends_at - interval '1 hour'`);
+      assert.match((await newest(n))[0].body, /now ends at 11:00\.$/);
+    });
+
+    test('changing a cancelled class does not announce it as moved', async () => {
+      await edit(`starts_at = starts_at + interval '1 day', ends_at = ends_at + interval '1 day'`);
+      await edit(`status = 'cancelled'`);
+      const n = await count();
+      await edit(`starts_at = starts_at + interval '1 day', ends_at = ends_at + interval '1 day'`);
+      assert.equal(await count(), n);
+      await edit(`note = 'Notes are online'`);
+      assert.equal((await newest(n))[0].title, 'CSC101 (cancelled class)');
+    });
+
+    test('restoring a moved class keeps it marked as moved', async () => {
+      const n = await count();
+      await edit(`status = 'scheduled', note = null`);
+      assert.equal((await newest(n))[0].title, 'CSC101 back on');
+      const { rows } = await as(ids.student, 'select status from class_sessions where id = $1', [ids.edited]);
+      assert.equal(rows[0].status, 'rescheduled');
+    });
+  });
+
+  test('a message to the whole series does not claim the timetable changed', async () => {
+    await as(ids.lecturer, `select update_series($1, p_note => 'Bring calculators')`, [ids.series]);
+    assert.equal((await inbox(ids.student)).at(-1).body, 'About all remaining lectures: Bring calculators');
   });
 
   test('announcements, assignments and exams reach the inbox', async () => {

@@ -1,7 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { supabase } from './supabase';
+import { PREFIX } from './cache';
+import { isNotFound, supabase } from './supabase';
 import type { Profile } from './types';
 
 type AuthState = {
@@ -11,6 +13,9 @@ type AuthState = {
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 };
+
+// How often a lecturer waiting for approval checks whether it has come through.
+const APPROVAL_CHECK_MS = 20_000;
 
 const AuthContext = createContext<AuthState | null>(null);
 
@@ -24,8 +29,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       return;
     }
-    const { data } = await supabase.from('profiles').select('*').eq('id', s.user.id).single();
-    setProfile((data as Profile | null) ?? null);
+    // Open on the last saved profile, so a slow or missing connection neither
+    // blocks the app nor drops the user to the sign-in screen. Sign-out clears it.
+    const key = `${PREFIX}profile-${s.user.id}`;
+    const saved = await AsyncStorage.getItem(key).catch(() => null);
+    if (saved) {
+      setProfile((current) => (current?.id === s.user.id ? current : (JSON.parse(saved) as Profile)));
+      setLoading(false);
+    }
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', s.user.id).single();
+    if (data) {
+      setProfile(data as Profile);
+      AsyncStorage.setItem(key, JSON.stringify(data)).catch(() => {});
+    } else if (isNotFound(error)) {
+      setProfile(null);
+    }
   }, []);
 
   useEffect(() => {
@@ -46,6 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sub.subscription.unsubscribe();
     };
   }, [loadProfile]);
+
+  // Approval happens on the admin's device, so a waiting lecturer has to ask for it.
+  const waiting = profile?.role === 'lecturer' && !profile.lecturer_approved;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => loadProfile(session), APPROVAL_CHECK_MS);
+    return () => clearInterval(t);
+  }, [waiting, session, loadProfile]);
 
   const value: AuthState = {
     session,

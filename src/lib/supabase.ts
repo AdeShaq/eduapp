@@ -27,8 +27,12 @@ if (Platform.OS !== 'web') {
   });
 }
 
+/** True when a single-row read found nothing: the row is gone or not visible to this user. */
+export const isNotFound = (e: unknown) => !!e && typeof e === 'object' && 'code' in e && e.code === 'PGRST116';
+
 /** Turns a Supabase/Postgres error into a sentence suitable for the UI. */
 export function errorMessage(e: unknown): string {
+  if (isNotFound(e)) return 'This is no longer available.';
   if (e && typeof e === 'object' && 'message' in e && typeof e.message === 'string') {
     return e.message.replace(/^.*?exception: /i, '');
   }
