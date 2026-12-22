@@ -1,122 +1,102 @@
+import { format } from 'date-fns';
 import { router } from 'expo-router';
-import { View } from 'react-native';
 
-import { AssignmentRow, ExamRow, SessionCard } from '@/components/items';
-import { Banner, Button, Card, Empty, Row, Screen, Section, T } from '@/components/ui';
+import { AssignmentRow, ExamRow, NextClassBoard } from '@/components/items';
+import { blocksFrom, Timeline } from '@/components/timeline';
+import { Banner, Button, Card, Empty, Header, List, Screen, Section, T } from '@/components/ui';
 import { canTeach, useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import { sessionsBetween, upcomingAssignments, upcomingExams } from '@/lib/data';
-import { addDays, isoDate, relative, startOfDay, timeRange } from '@/lib/dates';
+import { addDays, isoDate, isSameDay, startOfDay } from '@/lib/dates';
 import type { ClassSession } from '@/lib/types';
 import { useNow } from '@/lib/useNow';
-import { space, usePalette } from '@/theme';
 
-function greeting(d = new Date()) {
-  const h = d.getHours();
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+function summary(classes: number, cancelled: number, due: number) {
+  const parts = [classes === 0 ? 'No classes' : `${classes} class${classes === 1 ? '' : 'es'}`];
+  if (cancelled) parts.push(`${cancelled} cancelled`);
+  if (due) parts.push(`${due} due this week`);
+  return parts.join(' · ');
 }
 
 export default function Today() {
   const me = useMe();
-  const p = usePalette();
   const now = useNow();
   const today = startOfDay(new Date(now));
   const dayKey = isoDate(today);
 
-  const sessions = useCachedQuery(`today-${me.id}-${dayKey}`, () => sessionsBetween(today, addDays(today, 2)));
+  // Seven days ahead so the board can show the next class even after a free day.
+  const sessions = useCachedQuery(`today-${me.id}-${dayKey}`, () => sessionsBetween(today, addDays(today, 7)));
   const assignments = useCachedQuery(`assignments-${me.id}`, () => upcomingAssignments());
   const exams = useCachedQuery(`exams-${me.id}`, () => upcomingExams());
 
   const all = sessions.data ?? [];
-  const tomorrowStart = addDays(today, 1).getTime();
-  const todays = all.filter((s) => new Date(s.starts_at).getTime() < tomorrowStart);
-  const tomorrow = all.filter((s) => new Date(s.starts_at).getTime() >= tomorrowStart);
-  const next: ClassSession | undefined = all.find(
-    (s) => s.status !== 'cancelled' && new Date(s.ends_at).getTime() > now,
-  );
-
+  const todays = all.filter((s) => isSameDay(new Date(s.starts_at), today));
+  const todaysExams = (exams.data ?? []).filter((e) => isSameDay(new Date(e.starts_at), today));
+  const next: ClassSession | undefined = all.find((s) => s.status !== 'cancelled' && new Date(s.ends_at).getTime() > now);
   const dueSoon = (assignments.data ?? []).filter((a) => new Date(a.due_at).getTime() < now + 7 * 24 * 3600e3);
   const examsSoon = (exams.data ?? []).filter((e) => new Date(e.starts_at).getTime() < now + 21 * 24 * 3600e3);
+  const cancelledToday = todays.filter((s) => s.status === 'cancelled').length;
+  const teacher = canTeach(me);
+
   const refreshing = sessions.refreshing || assignments.refreshing || exams.refreshing;
-  const refresh = () => {
-    sessions.refresh();
-    assignments.refresh();
-    exams.refresh();
-  };
+  const refresh = () => [sessions, assignments, exams].forEach((q) => q.refresh());
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <View style={{ gap: 2 }}>
-        <T muted>{greeting()}</T>
-        <T variant="title">{me.full_name.split(' ')[0] || 'there'}</T>
-      </View>
+      <Header
+        title={format(today, 'EEEE d MMMM')}
+        sub={sessions.loading && !sessions.data ? ' ' : summary(todays.length - cancelledToday, cancelledToday, dueSoon.length)}
+      />
 
-      {sessions.offline && sessions.data ? <Banner>Offline. Showing your last saved timetable.</Banner> : null}
+      {sessions.offline && sessions.data ? <Banner>Offline. Showing the timetable saved on this phone</Banner> : null}
       {me.role === 'lecturer' && !me.lecturer_approved ? (
-        <Banner>Your lecturer account is waiting for admin approval. You can look around in the meantime.</Banner>
+        <Banner>Your lecturer account is waiting for an admin to approve it. You can look around until then</Banner>
       ) : null}
 
       {next ? (
-        <Card stripe={next.course?.color} onPress={() => router.push(`/session/${next.id}`)} style={{ gap: space.sm }}>
-          <T variant="small" color={p.accent} style={{ fontWeight: '700' }}>
-            {new Date(next.starts_at).getTime() <= now ? 'HAPPENING NOW' : `NEXT · ${relative(next.starts_at).toUpperCase()}`}
-          </T>
-          <T variant="heading">
-            {next.course?.code} · {next.course?.title}
-          </T>
-          <T muted>
-            {timeRange(next.starts_at, next.ends_at)}
-            {next.location ? ` · ${next.location}` : ''}
-          </T>
-          {me.role === 'student' ? (
-            <Button title="Check in" icon="qr-code-outline" kind="secondary" onPress={() => router.push('/check-in')} />
-          ) : null}
-        </Card>
+        <NextClassBoard s={next} onCheckIn={me.role === 'student' ? () => router.push('/check-in') : undefined} />
       ) : null}
 
       <Section title="Today">
-        {todays.length ? (
-          todays.map((s) => <SessionCard key={s.id} s={s} />)
+        {todays.length || todaysExams.length ? (
+          <Timeline day={today} blocks={blocksFrom(todays, todaysExams)} now={now} />
         ) : sessions.loading ? null : (
-          <Empty icon="sunny-outline" title="No classes today" />
+          <Empty icon="sunny-outline" title="No classes today" body={next ? `Next is ${next.course?.code} on ${format(new Date(next.starts_at), 'EEEE')}` : undefined} />
         )}
       </Section>
 
-      {tomorrow.length ? (
-        <Section title="Tomorrow">
-          {tomorrow.map((s) => (
-            <SessionCard key={s.id} s={s} />
-          ))}
-        </Section>
-      ) : null}
-
       {dueSoon.length ? (
         <Section title="Due this week">
-          {dueSoon.map((a) => (
-            <AssignmentRow key={a.id} a={a} />
-          ))}
+          <List>
+            {dueSoon.map((a) => (
+              <AssignmentRow key={a.id} a={a} />
+            ))}
+          </List>
         </Section>
       ) : null}
 
       {examsSoon.length ? (
-        <Section title="Exams coming up">
-          {examsSoon.map((e) => (
-            <ExamRow key={e.id} e={e} />
-          ))}
+        <Section title="Exams in the next 3 weeks">
+          <List>
+            {examsSoon.map((e) => (
+              <ExamRow key={e.id} e={e} />
+            ))}
+          </List>
         </Section>
       ) : null}
 
-      {!sessions.loading && !sessions.data?.length && !dueSoon.length ? (
-        <Card>
-          <T variant="label">Get started</T>
-          <T variant="small" muted>
-            {canTeach(me)
+      {!sessions.loading && !all.length && !dueSoon.length ? (
+        <Card style={{ gap: 12 }}>
+          <T variant="label">{teacher ? 'Set up your first course' : 'Add your courses'}</T>
+          <T variant="small" tone="secondary">
+            {teacher
               ? 'Create a course, add its weekly classes, then share the join code with your students.'
-              : 'Ask your lecturer for the course join code and add it under Courses.'}
+              : 'Ask each lecturer for their 6-character course code and add it under Courses.'}
           </T>
-          <Row style={{ marginTop: space.sm }}>
-            <Button title={canTeach(me) ? 'Create a course' : 'Join a course'} onPress={() => router.push(canTeach(me) ? '/course/new' : '/courses')} />
-          </Row>
+          <Button
+            title={teacher ? 'Create a course' : 'Join a course'}
+            onPress={() => router.push(teacher ? '/course/new' : '/courses')}
+          />
         </Card>
       ) : null}
     </Screen>

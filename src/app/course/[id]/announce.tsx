@@ -20,10 +20,10 @@ export default function Announce() {
       {error ? <Banner tone="danger">{error}</Banner> : null}
       <Field label="Title" value={title} onChangeText={setTitle} placeholder="Bring calculators on Thursday" />
       <Field label="Message" value={body} onChangeText={setBody} multiline />
-      <T variant="small" muted>
+      <T variant="small" tone="muted">
         Every enrolled student gets a push notification and an inbox message.
       </T>
-      <Button title="Send to students" icon="send" onPress={submit} loading={busy} disabled={!title.trim()} />
+      <Button title="Send to students" icon="send-outline" onPress={submit} loading={busy} disabled={!title.trim()} />
     </Screen>
   );
 }

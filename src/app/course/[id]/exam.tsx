@@ -1,9 +1,10 @@
 import { addDays } from 'date-fns';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
-import { useSubmit, WhenField } from '@/components/forms';
-import { Banner, Button, Field, Screen, T } from '@/components/ui';
+import { useSubmit } from '@/components/forms';
+import { Banner, Button, Field, Row, Screen, T } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { addExam } from '@/lib/data';
 import { isoDate, parseLocal, validTime } from '@/lib/dates';
@@ -30,11 +31,18 @@ export default function NewExam() {
     <Screen edges={['bottom']}>
       {error ? <Banner tone="danger">{error}</Banner> : null}
       <Field label="Title" value={title} onChangeText={setTitle} />
-      <WhenField label="Starts" date={date} time={start} onDate={setDate} onTime={setStart} />
-      <Field label="Ends at" value={end} onChangeText={setEnd} placeholder="HH:MM" keyboardType="numbers-and-punctuation" />
+      <Field label="Date" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" mono />
+      <Row style={{ alignItems: 'flex-start' }}>
+        <View style={{ flex: 1 }}>
+          <Field label="Starts" value={start} onChangeText={setStart} placeholder="HH:MM" keyboardType="numbers-and-punctuation" mono />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Field label="Ends" value={end} onChangeText={setEnd} placeholder="HH:MM" keyboardType="numbers-and-punctuation" mono />
+        </View>
+      </Row>
       <Field label="Venue" value={venue} onChangeText={setVenue} placeholder="Main Hall" />
       <Field label="Instructions" value={instructions} onChangeText={setInstructions} multiline placeholder="Bring student ID. No phones." />
-      <T variant="small" muted>
+      <T variant="small" tone="muted">
         Students see this in their exam timetable and are reminded a day and an hour before.
       </T>
       <Button title="Schedule exam" onPress={submit} loading={busy} disabled={!title.trim()} />

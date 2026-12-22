@@ -6,7 +6,7 @@ import { useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import { unreadCount } from '@/lib/data';
 import { useLiveUpdates } from '@/lib/useLiveUpdates';
-import { usePalette } from '@/theme';
+import { font, usePalette } from '@/theme';
 
 const icon = (name: IconName, active: IconName) =>
   function TabBarIcon({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) {
@@ -25,7 +25,8 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: p.accent,
         tabBarInactiveTintColor: p.muted,
-        tabBarStyle: { backgroundColor: p.card, borderTopColor: p.line },
+        tabBarStyle: { backgroundColor: p.surface, borderTopColor: p.line },
+        tabBarLabelStyle: { fontFamily: font.medium, fontSize: 11 },
         sceneStyle: { backgroundColor: p.bg },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('today-outline', 'today') }} />
@@ -37,7 +38,7 @@ export default function TabsLayout() {
           title: 'Inbox',
           tabBarIcon: icon('notifications-outline', 'notifications'),
           tabBarBadge: unread ? (unread > 99 ? '99+' : unread) : undefined,
-          tabBarBadgeStyle: { backgroundColor: p.danger },
+          tabBarBadgeStyle: { backgroundColor: p.accent, color: p.onPrimary, fontFamily: font.monoMedium, fontSize: 10 },
         }}
       />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-outline', 'person') }} />

@@ -29,7 +29,7 @@ export default function NewAssignment() {
       <Field label="Title" value={title} onChangeText={setTitle} placeholder="Problem set 3" />
       <Field label="Details" value={description} onChangeText={setDescription} multiline placeholder="What to submit and where" />
       <WhenField label="Due" date={date} time={time} onDate={setDate} onTime={setTime} />
-      <T variant="small" muted>
+      <T variant="small" tone="muted">
         Students are notified now and reminded 24 hours before it is due.
       </T>
       <Button title="Post assignment" onPress={submit} loading={busy} disabled={!title.trim()} />

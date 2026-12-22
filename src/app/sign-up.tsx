@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
-import { Banner, Button, Field, Screen, Segmented, T } from '@/components/ui';
+import { Banner, Button, Field, Label, Screen, Segmented, T } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { space } from '@/theme';
@@ -48,8 +48,8 @@ export default function SignUp() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen edges={[]}>
         <View style={{ gap: space.lg }}>
-          <View style={{ gap: space.xs }}>
-            <T variant="label">I am a</T>
+          <View style={{ gap: 6 }}>
+            <Label>I am a</Label>
             <Segmented
               options={[
                 { label: 'Student', value: 'student' },
@@ -59,7 +59,7 @@ export default function SignUp() {
               onChange={setRole}
             />
             {role === 'lecturer' ? (
-              <T variant="small" muted>
+              <T variant="small" tone="muted">
                 An admin approves lecturer accounts before you can create courses.
               </T>
             ) : null}

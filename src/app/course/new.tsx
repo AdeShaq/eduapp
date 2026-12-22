@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useSubmit } from '@/components/forms';
-import { Banner, Button, Field, Ionicons, Row, Screen, T } from '@/components/ui';
+import { Banner, Button, Field, Icon, Label, Row, Screen } from '@/components/ui';
 import { useMe } from '@/lib/auth';
 import { createCourse } from '@/lib/data';
-import { COURSE_COLORS, space } from '@/theme';
+import { COURSE_COLORS, radius, space } from '@/theme';
 
 export default function NewCourse() {
   const me = useMe();
@@ -23,11 +23,11 @@ export default function NewCourse() {
   return (
     <Screen edges={['bottom']}>
       {error ? <Banner tone="danger">{error}</Banner> : null}
-      <Field label="Course code" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="CSC 201" />
+      <Field label="Course code" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="CSC 201" mono />
       <Field label="Title" value={title} onChangeText={setTitle} placeholder="Data Structures" />
       <Field label="Semester" value={semester} onChangeText={setSemester} placeholder="2026/27 First semester (optional)" />
       <View style={{ gap: space.sm }}>
-        <T variant="label">Colour on the timetable</T>
+        <Label>Colour on the timetable</Label>
         <Row>
           {COURSE_COLORS.map((c) => (
             <Pressable
@@ -35,8 +35,8 @@ export default function NewCourse() {
               accessibilityLabel={`Colour ${c}`}
               accessibilityState={{ selected: c === color }}
               onPress={() => setColor(c)}
-              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c, alignItems: 'center', justifyContent: 'center' }}>
-              {c === color ? <Ionicons name="checkmark" size={20} color="#fff" /> : null}
+              style={{ width: 40, height: 40, borderRadius: radius.md, backgroundColor: c, alignItems: 'center', justifyContent: 'center' }}>
+              {c === color ? <Icon name="checkmark" size={20} color="#fff" /> : null}
             </Pressable>
           ))}
         </Row>

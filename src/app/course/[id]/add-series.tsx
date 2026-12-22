@@ -4,12 +4,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useSubmit } from '@/components/forms';
-import { Banner, Button, Field, Row, Screen, Segmented, T } from '@/components/ui';
+import { Banner, Button, Field, Label, Row, Screen, Segmented, T } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { addSeries } from '@/lib/data';
 import { isoDate, validDate, validTime, WEEKDAYS } from '@/lib/dates';
 import type { SessionKind } from '@/lib/types';
-import { space } from '@/theme';
 
 const pad = (t: string) => t.trim().padStart(5, '0');
 
@@ -35,8 +34,8 @@ export default function AddSeries() {
   return (
     <Screen edges={['bottom']}>
       {error ? <Banner tone="danger">{error}</Banner> : null}
-      <View style={{ gap: space.xs }}>
-        <T variant="label">Type</T>
+      <View style={{ gap: 6 }}>
+        <Label>Type</Label>
         <Segmented
           options={[
             { label: 'Lecture', value: 'lecture' },
@@ -48,28 +47,28 @@ export default function AddSeries() {
           onChange={setKind}
         />
       </View>
-      <View style={{ gap: space.xs }}>
-        <T variant="label">Day</T>
+      <View style={{ gap: 6 }}>
+        <Label>Day</Label>
         <Segmented options={WEEKDAYS.map((d, i) => ({ label: d, value: i + 1 }))} value={weekday} onChange={setWeekday} />
       </View>
       <Row style={{ alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
-          <Field label="Starts" value={start} onChangeText={setStart} placeholder="09:00" keyboardType="numbers-and-punctuation" />
+          <Field label="Starts" value={start} onChangeText={setStart} placeholder="09:00" mono keyboardType="numbers-and-punctuation" />
         </View>
         <View style={{ flex: 1 }}>
-          <Field label="Ends" value={end} onChangeText={setEnd} placeholder="11:00" keyboardType="numbers-and-punctuation" />
+          <Field label="Ends" value={end} onChangeText={setEnd} placeholder="11:00" mono keyboardType="numbers-and-punctuation" />
         </View>
       </Row>
       <Field label="Room" value={location} onChangeText={setLocation} placeholder="Lecture Theatre 2" />
       <Row style={{ alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
-          <Field label="First week" value={startsOn} onChangeText={setStartsOn} placeholder="YYYY-MM-DD" />
+          <Field label="First week" value={startsOn} onChangeText={setStartsOn} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" mono />
         </View>
         <View style={{ flex: 1 }}>
-          <Field label="Last week" value={endsOn} onChangeText={setEndsOn} placeholder="YYYY-MM-DD" />
+          <Field label="Last week" value={endsOn} onChangeText={setEndsOn} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" mono />
         </View>
       </Row>
-      <T variant="small" muted>
+      <T variant="small" tone="muted">
         Creates one class every {WEEKDAYS[weekday - 1]} between these dates. You can change or cancel single classes
         later.
       </T>
