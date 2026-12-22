@@ -65,6 +65,16 @@ Open EduAPP on the phone and pick your computer from the list, or scan the QR co
 
 You only need a new build after changing native packages or `app.json`. Other code changes load straight from your computer.
 
+### A standalone app
+
+The development build needs your computer. For an app that runs by itself, like one from the Play Store, build the `preview` profile and install the APK it produces:
+
+```bash
+npx eas-cli@latest build --profile preview --platform android
+```
+
+Its Supabase address and publishable key come from `eas.json`, because `.env` isn't uploaded. Both are public: they ship inside every copy of the app. Code changes need a new build.
+
 ## 5. Test
 
 Use two accounts: a **student enrolled in a course** on the phone, and that course's **lecturer, or an admin**, in the browser on the computer (press `w` in the `expo start` terminal).
