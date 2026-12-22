@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import { Banner, Button, Field, Screen, T } from '@/components/ui';
 import { errorMessage, supabase } from '@/lib/supabase';
-import { space, usePalette } from '@/theme';
+import { font, space, usePalette } from '@/theme';
 
 export default function SignIn() {
   const p = usePalette();
@@ -36,10 +36,10 @@ export default function SignIn() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
         <View style={{ gap: space.xs, marginTop: space.xxl }}>
-          <T variant="title" color={p.accent}>
+          <T variant="title">
             EduAPP
           </T>
-          <T muted>Your timetable, class changes and deadlines in one place.</T>
+          <T tone="secondary">Your timetable, class changes and deadlines in one place.</T>
         </View>
 
         <View style={{ gap: space.lg }}>
@@ -67,8 +67,8 @@ export default function SignIn() {
         </View>
 
         <View style={{ alignItems: 'center', gap: space.xs }}>
-          <T muted>New here?</T>
-          <Link href="/sign-up" style={{ color: p.accent, fontWeight: '600', fontSize: 16, padding: space.sm }}>
+          <T tone="secondary">New here?</T>
+          <Link href="/sign-up" style={{ color: p.accent, fontFamily: font.medium, fontSize: 15, padding: space.sm }}>
             Create an account
           </Link>
         </View>

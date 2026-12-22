@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Banner, Button, Card, Empty, Row, Screen, T } from '@/components/ui';
+import { Banner, Button, Empty, List, ListRow, Screen, T } from '@/components/ui';
 import { useCachedQuery } from '@/lib/cache';
 import { approveLecturer, pendingLecturers } from '@/lib/data';
 import { relative } from '@/lib/dates';
@@ -12,30 +12,26 @@ export default function Admin() {
 
   return (
     <Screen edges={[]} refreshing={pending.refreshing} onRefresh={pending.refresh}>
-      <T muted>Lecturers can create courses and edit timetables once approved.</T>
+      <T tone="secondary">Approved lecturers can create courses and edit their timetables.</T>
       {error ? <Banner tone="danger">{error}</Banner> : null}
       {pending.data?.length ? (
-        pending.data.map((l) => (
-          <Card key={l.id}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <T variant="label">{l.full_name || 'Unnamed'}</T>
-              <T variant="small" muted>
-                signed up {relative(l.created_at)}
-              </T>
-            </Row>
-            {l.department ? (
-              <T variant="small" muted>
-                {l.department}
-              </T>
-            ) : null}
-            <Button
-              title="Approve"
-              icon="checkmark"
-              onPress={() => approveLecturer(l.id).catch((e) => setError(errorMessage(e)))}
-              style={{ marginTop: 8 }}
+        <List>
+          {pending.data.map((l) => (
+            <ListRow
+              key={l.id}
+              title={l.full_name || 'Unnamed'}
+              sub={[l.department, `Signed up ${relative(l.created_at)}`].filter(Boolean).join(' · ')}
+              trailing={
+                <Button
+                  title="Approve"
+                  kind="secondary"
+                  onPress={() => approveLecturer(l.id).catch((e) => setError(errorMessage(e)))}
+                  style={{ minHeight: 36 }}
+                />
+              }
             />
-          </Card>
-        ))
+          ))}
+        </List>
       ) : pending.loading ? null : (
         <Empty icon="checkmark-done-outline" title="No one waiting" />
       )}

@@ -2,8 +2,8 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { useSubmit } from '@/components/forms';
-import { Banner, Button, Card, Field, Ionicons, Row, Screen, T } from '@/components/ui';
+import { Form, useSubmit } from '@/components/forms';
+import { Banner, Button, Card, Field, Icon, Row, Screen, T } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { checkIn } from '@/lib/data';
 import { errorMessage } from '@/lib/supabase';
@@ -37,10 +37,12 @@ export default function CheckIn() {
   if (done) {
     return (
       <Screen edges={['bottom']}>
-        <Card style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.xl }}>
-          <Ionicons name="checkmark-circle" size={48} color={p.accent} />
-          <T variant="heading">You’re checked in</T>
-          <T muted>Your attendance has been recorded.</T>
+        <Card style={{ borderRadius: radius.xl, padding: space.xl, gap: space.md }}>
+          <Row>
+            <Icon name="checkmark-circle" size={24} color={p.positive} />
+            <T variant="heading">You’re checked in</T>
+          </Row>
+          <T tone="secondary">Your attendance has been recorded.</T>
         </Card>
         <Button title="Done" onPress={() => goBack('/')} />
       </Screen>
@@ -49,44 +51,45 @@ export default function CheckIn() {
 
   return (
     <Screen edges={['bottom']}>
-      <T muted>Scan the QR code on the lecturer’s screen, or type the 6-character code.</T>
-      {error ? <Banner tone="danger">{error}</Banner> : null}
+      <Form>
+        <T tone="secondary">Scan the QR code on the lecturer’s screen, or type the 6-character code.</T>
+        {error ? <Banner tone="danger">{error}</Banner> : null}
 
-      {scanning ? (
-        <View style={{ height: 320, borderRadius: radius.md, overflow: 'hidden' }}>
-          <CameraView
-            style={{ flex: 1 }}
-            facing="back"
-            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-            onBarcodeScanned={({ data }) => {
-              if (handled.current || !data.startsWith(PREFIX)) return;
-              handled.current = true;
-              setScanning(false);
-              const scanned = data.slice(PREFIX.length);
-              setCode(scanned);
-              checkIn(scanned)
-                .then(setDone)
-                .catch((e) => setError(errorMessage(e)));
-            }}
-          />
-        </View>
-      ) : Platform.OS !== 'web' ? (
-        <Button title="Scan QR code" icon="scan-outline" kind="secondary" onPress={startScan} />
-      ) : null}
+        {scanning ? (
+          <View style={{ height: 320, borderRadius: radius.lg, overflow: 'hidden' }}>
+            <CameraView
+              style={{ flex: 1 }}
+              facing="back"
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={({ data }) => {
+                if (handled.current || !data.startsWith(PREFIX)) return;
+                handled.current = true;
+                setScanning(false);
+                const scanned = data.slice(PREFIX.length);
+                setCode(scanned);
+                checkIn(scanned)
+                  .then(setDone)
+                  .catch((e) => setError(errorMessage(e)));
+              }}
+            />
+          </View>
+        ) : Platform.OS !== 'web' ? (
+          <Button title="Scan QR code" icon="scan-outline" kind="secondary" onPress={startScan} />
+        ) : null}
 
-      <Field
-        label="Code"
-        value={code}
-        onChangeText={(t) => setCode(t.toUpperCase())}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={6}
-        placeholder="e.g. H4KX9P"
-        onSubmitEditing={submit}
-      />
-      <Row>
-        <Button title="Check in" onPress={submit} loading={busy} disabled={code.trim().length !== 6} style={{ flex: 1 }} />
-      </Row>
+        <Field
+          label="Code"
+          value={code}
+          onChangeText={(t) => setCode(t.toUpperCase())}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={6}
+          placeholder="H4KX9P"
+          mono
+          onSubmitEditing={submit}
+        />
+        <Button title="Check in" onPress={submit} loading={busy} disabled={code.trim().length !== 6} />
+      </Form>
     </Screen>
   );
 }

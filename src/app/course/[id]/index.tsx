@@ -1,11 +1,26 @@
 import { format } from 'date-fns';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, Share, View } from 'react-native';
+import { Alert, Platform, Share, Text, View } from 'react-native';
 
-import { AssignmentRow, ExamRow, SessionCard } from '@/components/items';
-import { Banner, Button, Card, Empty, Row, Screen, Section, T } from '@/components/ui';
-import { goBack } from '@/lib/nav';
+import { AssignmentRow, ExamRow, SessionRow } from '@/components/items';
+import {
+  Banner,
+  Button,
+  Card,
+  CourseDot,
+  Empty,
+  Icon,
+  Keycaps,
+  List,
+  ListRow,
+  Row,
+  Screen,
+  Section,
+  T,
+  text,
+  type IconName,
+} from '@/components/ui';
 import { useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import {
@@ -22,10 +37,11 @@ import {
   upcomingAssignments,
   upcomingExams,
 } from '@/lib/data';
-import { relative, startOfDay, addDays, parseLocal, WEEKDAYS } from '@/lib/dates';
+import { addDays, parseLocal, relative, startOfDay, WEEKDAYS } from '@/lib/dates';
+import { goBack } from '@/lib/nav';
 import { errorMessage } from '@/lib/supabase';
 import type { ClassSeries } from '@/lib/types';
-import { space, usePalette } from '@/theme';
+import { font, space, usePalette } from '@/theme';
 
 function confirm(title: string, message: string, action: string, run: () => void) {
   if (Platform.OS === 'web') {
@@ -37,6 +53,13 @@ function confirm(title: string, message: string, action: string, run: () => void
     { text: action, style: 'destructive', onPress: run },
   ]);
 }
+
+const ADD_ACTIONS: { title: string; sub: string; icon: IconName; path: string }[] = [
+  { title: 'Weekly class', sub: 'Repeats every week until a date you pick', icon: 'repeat-outline', path: 'add-series' },
+  { title: 'Announcement', sub: 'Pushed to every enrolled student', icon: 'megaphone-outline', path: 'announce' },
+  { title: 'Assignment', sub: 'With a due date and a reminder the day before', icon: 'document-text-outline', path: 'assignment' },
+  { title: 'Exam', sub: 'Shows in the exam timetable with venue', icon: 'school-outline', path: 'exam' },
+];
 
 export default function CourseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -62,8 +85,8 @@ export default function CourseScreen() {
 
   const cancelSeries = (s: ClassSeries) =>
     confirm(
-      'Cancel remaining classes?',
-      `Every upcoming ${WEEKDAYS[s.weekday - 1]} ${s.kind} will be cancelled and students notified.`,
+      'Cancel the remaining classes?',
+      `Every upcoming ${WEEKDAYS[s.weekday - 1]} ${s.kind} is cancelled and students are notified.`,
       'Cancel classes',
       () =>
         run(async () => {
@@ -81,42 +104,39 @@ export default function CourseScreen() {
     });
 
   if (!c) {
-    return (
-      <Screen edges={[]}>
-        {course.error ? <Banner tone="danger">{course.error}</Banner> : null}
-      </Screen>
-    );
+    return <Screen edges={[]}>{course.error ? <Banner tone="danger">{course.error}</Banner> : null}</Screen>;
   }
 
   return (
     <Screen edges={[]} refreshing={course.refreshing} onRefresh={() => [course, sessions, news, assignments, exams].forEach((q) => q.refresh())}>
       <Stack.Screen options={{ title: c.code }} />
-      <View style={{ gap: space.xs, borderLeftWidth: 4, borderLeftColor: c.color, paddingLeft: space.md }}>
-        <T variant="small" muted>
-          {c.code}
-          {c.semester ? ` · ${c.semester}` : ''}
-        </T>
+      <View style={{ gap: 6 }}>
+        <Row>
+          <CourseDot color={c.color} />
+          <Text style={[text.meta, { color: p.text2, fontFamily: font.monoMedium }]}>{c.code}</Text>
+          {c.semester ? (
+            <T variant="small" tone="muted">
+              {c.semester}
+            </T>
+          ) : null}
+        </Row>
         <T variant="title">{c.title}</T>
-        {c.lecturer?.full_name ? <T muted>{c.lecturer.full_name}</T> : null}
+        {c.lecturer?.full_name && !manage ? <T tone="secondary">{c.lecturer.full_name}</T> : null}
       </View>
 
       {error ? <Banner tone="danger">{error}</Banner> : null}
 
       {manage ? (
-        <Card style={{ gap: space.sm }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <View>
-              <T variant="small" muted>
-                Join code
-              </T>
-              <T variant="mono" color={p.accent}>
-                {c.join_code}
-              </T>
-            </View>
-            <T variant="small" muted>
-              {students.data ?? '–'} student{students.data === 1 ? '' : 's'}
+        <Card style={{ gap: space.lg, padding: space.xl }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <T variant="small" tone="secondary">
+              Join code
             </T>
-          </Row>
+            <Text style={[text.meta, { color: p.muted }]}>
+              {students.data ?? '–'} student{students.data === 1 ? '' : 's'}
+            </Text>
+          </View>
+          <Keycaps code={c.join_code} />
           <Button
             title="Share code"
             kind="secondary"
@@ -127,23 +147,31 @@ export default function CourseScreen() {
       ) : null}
 
       {manage ? (
-        <View style={{ gap: space.sm }}>
-          <Row>
-            <Button title="Weekly class" icon="repeat" kind="secondary" style={{ flex: 1 }} onPress={() => router.push(`/course/${id}/add-series`)} />
-            <Button title="Announce" icon="megaphone-outline" kind="secondary" style={{ flex: 1 }} onPress={() => router.push(`/course/${id}/announce`)} />
-          </Row>
-          <Row>
-            <Button title="Assignment" icon="document-text-outline" kind="secondary" style={{ flex: 1 }} onPress={() => router.push(`/course/${id}/assignment`)} />
-            <Button title="Exam" icon="school-outline" kind="secondary" style={{ flex: 1 }} onPress={() => router.push(`/course/${id}/exam`)} />
-          </Row>
-        </View>
+        <Section title="Add">
+          <List>
+            {ADD_ACTIONS.map((a) => (
+              <ListRow
+                key={a.path}
+                leading={<Icon name={a.icon} />}
+                title={a.title}
+                sub={a.sub}
+                onPress={() => router.push(`/course/${id}/${a.path}` as never)}
+                chevron
+              />
+            ))}
+          </List>
+        </Section>
       ) : null}
 
       <Section title="Next two weeks">
         {sessions.data?.length ? (
-          sessions.data.map((s) => <SessionCard key={s.id} s={s} showDate />)
+          <List>
+            {sessions.data.map((s) => (
+              <SessionRow key={s.id} s={s} />
+            ))}
+          </List>
         ) : (
-          <Empty icon="calendar-clear-outline" title="No classes scheduled" body={manage ? 'Add a weekly class to build the timetable.' : undefined} />
+          <Empty icon="calendar-clear-outline" title="No classes scheduled" body={manage ? 'Add a weekly class to build the timetable' : undefined} />
         )}
       </Section>
 
@@ -151,14 +179,20 @@ export default function CourseScreen() {
         <Section title="Weekly pattern">
           {series.data.map((s) => {
             return (
-              <Card key={s.id}>
-                <T variant="label">
-                  {WEEKDAYS[s.weekday - 1]} {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)} · {s.kind}
-                </T>
-                <T variant="small" muted>
-                  {s.location || 'No room set'} · until {format(parseLocal(s.ends_on, '00:00') ?? new Date(s.ends_on), 'd MMM yyyy')}
-                </T>
-                <Row style={{ marginTop: space.sm }}>
+              <Card key={s.id} style={{ gap: space.md }}>
+                <View style={{ gap: 2 }}>
+                  <Text style={[text.label, { color: p.text }]}>
+                    {WEEKDAYS[s.weekday - 1]}{' '}
+                    <Text style={{ fontFamily: font.monoMedium }}>
+                      {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+                    </Text>{' '}
+                    · {s.kind}
+                  </Text>
+                  <T variant="small" tone="secondary">
+                    {s.location || 'No room set'} · until {format(parseLocal(s.ends_on, '00:00') ?? new Date(s.ends_on), 'd MMM yyyy')}
+                  </T>
+                </View>
+                <Row>
                   <Button
                     title="Change all"
                     kind="secondary"
@@ -175,19 +209,16 @@ export default function CourseScreen() {
 
       <Section title="Announcements">
         {news.data?.length ? (
-          news.data.map((a) => (
-            <Card key={a.id}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <T variant="label" style={{ flex: 1 }}>
-                  {a.title}
-                </T>
-                <T variant="small" muted>
-                  {relative(a.created_at)}
-                </T>
-              </Row>
-              {a.body ? <T variant="small">{a.body}</T> : null}
-            </Card>
-          ))
+          <List>
+            {news.data.map((a) => (
+              <ListRow
+                key={a.id}
+                title={a.title}
+                sub={a.body || undefined}
+                trailing={<Text style={[text.meta, { color: p.muted, alignSelf: 'flex-start', marginTop: 2 }]}>{relative(a.created_at)}</Text>}
+              />
+            ))}
+          </List>
         ) : (
           <Empty icon="megaphone-outline" title="No announcements" />
         )}
@@ -195,13 +226,15 @@ export default function CourseScreen() {
 
       <Section title="Assignments">
         {assignments.data?.length ? (
-          assignments.data.map((a) => (
-            <AssignmentRow
-              key={a.id}
-              a={a}
-              onPress={manage ? () => confirm('Delete assignment?', a.title, 'Delete', () => run(() => deleteAssignment(a.id))) : () => {}}
-            />
-          ))
+          <List>
+            {assignments.data.map((a) => (
+              <AssignmentRow
+                key={a.id}
+                a={a}
+                onPress={manage ? () => confirm('Delete this assignment?', a.title, 'Delete', () => run(() => deleteAssignment(a.id))) : () => {}}
+              />
+            ))}
+          </List>
         ) : (
           <Empty icon="document-text-outline" title="Nothing due" />
         )}
@@ -209,13 +242,15 @@ export default function CourseScreen() {
 
       <Section title="Exams">
         {exams.data?.length ? (
-          exams.data.map((e) => (
-            <ExamRow
-              key={e.id}
-              e={e}
-              onPress={manage ? () => confirm('Delete exam?', e.title, 'Delete', () => run(() => deleteExam(e.id))) : () => {}}
-            />
-          ))
+          <List>
+            {exams.data.map((e) => (
+              <ExamRow
+                key={e.id}
+                e={e}
+                onPress={manage ? () => confirm('Delete this exam?', e.title, 'Delete', () => run(() => deleteExam(e.id))) : () => {}}
+              />
+            ))}
+          </List>
         ) : (
           <Empty icon="school-outline" title="No exams scheduled" />
         )}
@@ -226,7 +261,7 @@ export default function CourseScreen() {
           title="Leave course"
           kind="danger"
           onPress={() =>
-            confirm('Leave this course?', 'Its classes will disappear from your timetable.', 'Leave', () =>
+            confirm('Leave this course?', 'Its classes disappear from your timetable.', 'Leave', () =>
               run(async () => {
                 await leaveCourse(id, me.id);
                 goBack('/courses');
