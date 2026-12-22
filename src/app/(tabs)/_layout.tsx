@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
-import type { ColorValue , Platform } from 'react-native';
+import { Platform, type ColorValue } from 'react-native';
 
 import { Ionicons, type IconName } from '@/components/ui';
 import { useMe } from '@/lib/auth';
