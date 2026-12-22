@@ -1,5 +1,6 @@
 import {
   addDays,
+  differenceInCalendarDays,
   differenceInMinutes,
   format,
   isSameDay,
@@ -35,7 +36,7 @@ export function relative(iso: string, now = new Date()) {
   if (mins < 1) return 'now';
   if (mins < 60) return `in ${mins} min`;
   if (mins < 60 * 24) return `in ${Math.floor(mins / 60)} h ${mins % 60} min`;
-  const days = Math.round(mins / (60 * 24));
+  const days = differenceInCalendarDays(new Date(iso), now);
   return `in ${days} day${days === 1 ? '' : 's'}`;
 }
 

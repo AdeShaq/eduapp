@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { useSubmit } from '@/components/forms';
+import { Form, useSubmit } from '@/components/forms';
 import { Banner, Button, Card, Field, Icon, Row, Screen, T } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { checkIn } from '@/lib/data';
@@ -51,43 +51,45 @@ export default function CheckIn() {
 
   return (
     <Screen edges={['bottom']}>
-      <T tone="secondary">Scan the QR code on the lecturer’s screen, or type the 6-character code.</T>
-      {error ? <Banner tone="danger">{error}</Banner> : null}
+      <Form>
+        <T tone="secondary">Scan the QR code on the lecturer’s screen, or type the 6-character code.</T>
+        {error ? <Banner tone="danger">{error}</Banner> : null}
 
-      {scanning ? (
-        <View style={{ height: 320, borderRadius: radius.lg, overflow: 'hidden' }}>
-          <CameraView
-            style={{ flex: 1 }}
-            facing="back"
-            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-            onBarcodeScanned={({ data }) => {
-              if (handled.current || !data.startsWith(PREFIX)) return;
-              handled.current = true;
-              setScanning(false);
-              const scanned = data.slice(PREFIX.length);
-              setCode(scanned);
-              checkIn(scanned)
-                .then(setDone)
-                .catch((e) => setError(errorMessage(e)));
-            }}
-          />
-        </View>
-      ) : Platform.OS !== 'web' ? (
-        <Button title="Scan QR code" icon="scan-outline" kind="secondary" onPress={startScan} />
-      ) : null}
+        {scanning ? (
+          <View style={{ height: 320, borderRadius: radius.lg, overflow: 'hidden' }}>
+            <CameraView
+              style={{ flex: 1 }}
+              facing="back"
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={({ data }) => {
+                if (handled.current || !data.startsWith(PREFIX)) return;
+                handled.current = true;
+                setScanning(false);
+                const scanned = data.slice(PREFIX.length);
+                setCode(scanned);
+                checkIn(scanned)
+                  .then(setDone)
+                  .catch((e) => setError(errorMessage(e)));
+              }}
+            />
+          </View>
+        ) : Platform.OS !== 'web' ? (
+          <Button title="Scan QR code" icon="scan-outline" kind="secondary" onPress={startScan} />
+        ) : null}
 
-      <Field
-        label="Code"
-        value={code}
-        onChangeText={(t) => setCode(t.toUpperCase())}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={6}
-        placeholder="H4KX9P"
-        mono
-        onSubmitEditing={submit}
-      />
-      <Button title="Check in" onPress={submit} loading={busy} disabled={code.trim().length !== 6} />
+        <Field
+          label="Code"
+          value={code}
+          onChangeText={(t) => setCode(t.toUpperCase())}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={6}
+          placeholder="H4KX9P"
+          mono
+          onSubmitEditing={submit}
+        />
+        <Button title="Check in" onPress={submit} loading={busy} disabled={code.trim().length !== 6} />
+      </Form>
     </Screen>
   );
 }

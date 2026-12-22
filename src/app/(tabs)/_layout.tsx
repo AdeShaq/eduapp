@@ -26,7 +26,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: p.accent,
         tabBarInactiveTintColor: p.muted,
         tabBarStyle: { backgroundColor: p.surface, borderTopColor: p.line },
-        tabBarLabelStyle: { fontFamily: font.medium, fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: font.medium, fontSize: 10, lineHeight: 14 },
         sceneStyle: { backgroundColor: p.bg },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('today-outline', 'today') }} />

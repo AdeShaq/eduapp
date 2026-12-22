@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { useSubmit } from '@/components/forms';
+import { Form, useSubmit } from '@/components/forms';
 import { Banner, Button, Field, Label, Row, Screen, Segmented, T } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { addSeries } from '@/lib/data';
@@ -33,46 +33,48 @@ export default function AddSeries() {
 
   return (
     <Screen edges={['bottom']}>
-      {error ? <Banner tone="danger">{error}</Banner> : null}
-      <View style={{ gap: 6 }}>
-        <Label>Type</Label>
-        <Segmented
-          options={[
-            { label: 'Lecture', value: 'lecture' },
-            { label: 'Tutorial', value: 'tutorial' },
-            { label: 'Lab', value: 'lab' },
-            { label: 'Seminar', value: 'seminar' },
-          ]}
-          value={kind}
-          onChange={setKind}
-        />
-      </View>
-      <View style={{ gap: 6 }}>
-        <Label>Day</Label>
-        <Segmented options={WEEKDAYS.map((d, i) => ({ label: d, value: i + 1 }))} value={weekday} onChange={setWeekday} />
-      </View>
-      <Row style={{ alignItems: 'flex-start' }}>
-        <View style={{ flex: 1 }}>
-          <Field label="Starts" value={start} onChangeText={setStart} placeholder="09:00" mono keyboardType="numbers-and-punctuation" />
+      <Form>
+        {error ? <Banner tone="danger">{error}</Banner> : null}
+        <View style={{ gap: 6 }}>
+          <Label>Type</Label>
+          <Segmented
+            options={[
+              { label: 'Lecture', value: 'lecture' },
+              { label: 'Tutorial', value: 'tutorial' },
+              { label: 'Lab', value: 'lab' },
+              { label: 'Seminar', value: 'seminar' },
+            ]}
+            value={kind}
+            onChange={setKind}
+          />
         </View>
-        <View style={{ flex: 1 }}>
-          <Field label="Ends" value={end} onChangeText={setEnd} placeholder="11:00" mono keyboardType="numbers-and-punctuation" />
+        <View style={{ gap: 6 }}>
+          <Label>Day</Label>
+          <Segmented options={WEEKDAYS.map((d, i) => ({ label: d, value: i + 1 }))} value={weekday} onChange={setWeekday} />
         </View>
-      </Row>
-      <Field label="Room" value={location} onChangeText={setLocation} placeholder="Lecture Theatre 2" />
-      <Row style={{ alignItems: 'flex-start' }}>
-        <View style={{ flex: 1 }}>
-          <Field label="First week" value={startsOn} onChangeText={setStartsOn} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" mono />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field label="Last week" value={endsOn} onChangeText={setEndsOn} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" mono />
-        </View>
-      </Row>
-      <T variant="small" tone="muted">
-        Creates one class every {WEEKDAYS[weekday - 1]} between these dates. You can change or cancel single classes
-        later.
-      </T>
-      <Button title="Add to timetable" onPress={submit} loading={busy} />
+        <Row style={{ alignItems: 'flex-start' }}>
+          <View style={{ flex: 1 }}>
+            <Field label="Starts" value={start} onChangeText={setStart} placeholder="09:00" mono keyboardType="numbers-and-punctuation" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Field label="Ends" value={end} onChangeText={setEnd} placeholder="11:00" mono keyboardType="numbers-and-punctuation" />
+          </View>
+        </Row>
+        <Field label="Room" value={location} onChangeText={setLocation} placeholder="Lecture Theatre 2" />
+        <Row style={{ alignItems: 'flex-start' }}>
+          <View style={{ flex: 1 }}>
+            <Field label="First week" value={startsOn} onChangeText={setStartsOn} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" mono />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Field label="Last week" value={endsOn} onChangeText={setEndsOn} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" mono />
+          </View>
+        </Row>
+        <T variant="small" tone="muted">
+          Creates one class every {WEEKDAYS[weekday - 1]} between these dates. You can change or cancel single classes
+          later.
+        </T>
+        <Button title="Add to timetable" onPress={submit} loading={busy} />
+      </Form>
     </Screen>
   );
 }

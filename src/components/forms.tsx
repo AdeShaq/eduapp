@@ -1,9 +1,15 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { errorMessage } from '@/lib/supabase';
+import { space } from '@/theme';
 
 import { Field, Row } from './ui';
+
+/** Stacks inputs closer together than page sections. */
+export function Form({ children }: { children: ReactNode }) {
+  return <View style={{ gap: space.lg }}>{children}</View>;
+}
 
 /** Date + time typed as YYYY-MM-DD and HH:MM: works the same on iOS, Android and web. */
 export function WhenField({

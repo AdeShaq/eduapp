@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
-import { isSameDay, time } from '@/lib/dates';
+import { isSameDay, startOfDay, time } from '@/lib/dates';
 import type { ClassSession, Exam } from '@/lib/types';
 import { font, radius, tint, usePalette } from '@/theme';
 
@@ -82,7 +82,8 @@ function layout(blocks: Block[]) {
  * One day as a vertical timeline: hours down the left, each class a block
  * sized to its length, gaps left visible, and a line marking now.
  */
-export function Timeline({ day, blocks, now }: { day: Date; blocks: Block[]; now: number }) {
+export function Timeline({ day: date, blocks, now }: { day: Date; blocks: Block[]; now: number }) {
+  const day = startOfDay(date);
   const p = usePalette();
   const dark = useColorScheme() === 'dark';
   const startHour = Math.min(8, ...blocks.map((b) => Math.floor(hoursOf(b.start, day))));
@@ -124,42 +125,45 @@ export function Timeline({ day, blocks, now }: { day: Date; blocks: Block[]; now
                   opacity: pressed ? 0.75 : 1,
                 },
               ]}>
-              <View
-                style={[
-                  styles.blockInner,
-                  {
-                    backgroundColor: cancelled ? p.raised : tint(b.color, dark ? 0.22 : 0.12),
-                    borderLeftColor: cancelled ? p.muted : b.color,
-                  },
-                ]}>
-                <View style={styles.blockTop}>
-                  <Text style={[text.meta, { color: p.text2, flexShrink: 1 }]} numberOfLines={1}>
-                    {time(new Date(b.start).toISOString())}–{time(new Date(b.end).toISOString())}
-                    {compact && b.location ? `  ${b.location}` : ''}
+              {/* The tint is translucent, so an opaque backing keeps hour lines out of the text. */}
+              <View style={[styles.blockBack, { backgroundColor: p.bg }]}>
+                <View
+                  style={[
+                    styles.blockInner,
+                    {
+                      backgroundColor: cancelled ? p.raised : tint(b.color, dark ? 0.22 : 0.12),
+                      borderLeftColor: cancelled ? p.muted : b.color,
+                    },
+                  ]}>
+                  <View style={styles.blockTop}>
+                    <Text style={[text.meta, { color: p.text2, flexShrink: 1 }]} numberOfLines={1}>
+                      {time(new Date(b.start).toISOString())}–{time(new Date(b.end).toISOString())}
+                      {compact && b.location ? `  ${b.location}` : ''}
+                    </Text>
+                    {cancelled ? (
+                      <Badge label="Cancelled" tone="danger" />
+                    ) : b.status === 'rescheduled' ? (
+                      <Badge label="Moved" tone="warn" />
+                    ) : b.status === 'exam' ? (
+                      <Badge label="Exam" tone="accent" />
+                    ) : null}
+                  </View>
+                  <Text
+                    numberOfLines={compact ? 1 : 2}
+                    style={[
+                      text.label,
+                      { color: cancelled ? p.muted : p.text },
+                      cancelled && { textDecorationLine: 'line-through' },
+                    ]}>
+                    <Text style={{ fontFamily: font.monoMedium }}>{b.code} </Text>
+                    {b.title}
                   </Text>
-                  {cancelled ? (
-                    <Badge label="Cancelled" tone="danger" />
-                  ) : b.status === 'rescheduled' ? (
-                    <Badge label="Moved" tone="warn" />
-                  ) : b.status === 'exam' ? (
-                    <Badge label="Exam" tone="accent" />
+                  {!compact && b.location ? (
+                    <Text style={[text.small, { color: p.text2 }]} numberOfLines={1}>
+                      {b.location}
+                    </Text>
                   ) : null}
                 </View>
-                <Text
-                  numberOfLines={compact ? 1 : 2}
-                  style={[
-                    text.label,
-                    { color: cancelled ? p.muted : p.text },
-                    cancelled && { textDecorationLine: 'line-through' },
-                  ]}>
-                  <Text style={{ fontFamily: font.monoMedium }}>{b.code}</Text>
-                  {b.title ? `  ${b.title}` : ''}
-                </Text>
-                {!compact && b.location ? (
-                  <Text style={[text.small, { color: p.text2 }]} numberOfLines={1}>
-                    {b.location}
-                  </Text>
-                ) : null}
               </View>
             </Pressable>
           );
@@ -182,6 +186,7 @@ const styles = StyleSheet.create({
   hourLine: { flex: 1, height: StyleSheet.hairlineWidth },
   lane: { position: 'absolute', top: 0, bottom: 0, left: GUTTER + 4, right: 0 },
   block: { position: 'absolute', paddingRight: 4 },
+  blockBack: { flex: 1, borderRadius: radius.md - 2 },
   blockInner: {
     flex: 1,
     borderRadius: radius.md - 2,

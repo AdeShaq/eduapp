@@ -2,7 +2,7 @@ import { addDays } from 'date-fns';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { useSubmit, WhenField } from '@/components/forms';
+import { Form, useSubmit, WhenField } from '@/components/forms';
 import { Banner, Button, Field, Screen, T } from '@/components/ui';
 import { goBack } from '@/lib/nav';
 import { addAssignment } from '@/lib/data';
@@ -25,14 +25,16 @@ export default function NewAssignment() {
 
   return (
     <Screen edges={['bottom']}>
-      {error ? <Banner tone="danger">{error}</Banner> : null}
-      <Field label="Title" value={title} onChangeText={setTitle} placeholder="Problem set 3" />
-      <Field label="Details" value={description} onChangeText={setDescription} multiline placeholder="What to submit and where" />
-      <WhenField label="Due" date={date} time={time} onDate={setDate} onTime={setTime} />
-      <T variant="small" tone="muted">
-        Students are notified now and reminded 24 hours before it is due.
-      </T>
-      <Button title="Post assignment" onPress={submit} loading={busy} disabled={!title.trim()} />
+      <Form>
+        {error ? <Banner tone="danger">{error}</Banner> : null}
+        <Field label="Title" value={title} onChangeText={setTitle} placeholder="Problem set 3" />
+        <Field label="Details" value={description} onChangeText={setDescription} multiline placeholder="What to submit and where" />
+        <WhenField label="Due" date={date} time={time} onDate={setDate} onTime={setTime} />
+        <T variant="small" tone="muted">
+          Students are notified now and reminded 24 hours before it is due.
+        </T>
+        <Button title="Post assignment" onPress={submit} loading={busy} disabled={!title.trim()} />
+      </Form>
     </Screen>
   );
 }
