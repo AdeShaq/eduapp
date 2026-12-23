@@ -53,6 +53,17 @@ export default function Today() {
       <Header
         title={format(today, 'EEEE')}
         sub={`${format(today, 'd MMMM')}${sessions.loading && !sessions.data ? '' : `, ${summary(todays.length - cancelledToday, cancelledToday, dueSoon.length)}`}`}
+        action={
+          me.role === 'student' ? (
+            <Button
+              title="Check in"
+              icon="qr-code-outline"
+              kind="secondary"
+              onPress={() => router.push('/check-in')}
+              style={{ minHeight: 44 }}
+            />
+          ) : null
+        }
       />
 
       {sessions.offline && sessions.data ? <Banner>Offline. Showing the timetable saved on this phone</Banner> : null}

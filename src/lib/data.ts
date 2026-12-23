@@ -173,7 +173,10 @@ export const createCourse = (input: { code: string; title: string; semester: str
       .single(),
   );
 
-export const joinCourse = (code: string) => write<Course>(supabase.rpc('join_course', { p_code: code }).single());
+// The server answers a wrong code with an empty row, not an error, so that the wrong try stays counted.
+const found = <T extends { id: string }>(row: T | null) => (row?.id ? row : null);
+
+export const joinCourse = async (code: string) => found(await write<Course | null>(supabase.rpc('join_course', { p_code: code })));
 
 export const leaveCourse = (courseId: string, userId: string) =>
   write(supabase.from('enrolments').delete().eq('course_id', courseId).eq('student_id', userId));
@@ -266,7 +269,7 @@ export const openAttendance = (sessionId: string, minutes: number) =>
 export const closeAttendance = (windowId: string) =>
   write(supabase.from('attendance_windows').update({ closes_at: new Date().toISOString() }).eq('id', windowId));
 
-export const checkIn = (code: string) => write<ClassSession>(supabase.rpc('check_in', { p_code: code }).single());
+export const checkIn = async (code: string) => found(await write<ClassSession | null>(supabase.rpc('check_in', { p_code: code })));
 
 export const markRead = (id: string) =>
   write(supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id));

@@ -9,6 +9,12 @@ import { EASE } from './motion';
 
 const LENGTH = 6;
 
+export const cleanCode = (t: string) =>
+  t
+    .replace(/[^a-z0-9]/gi, '')
+    .toUpperCase()
+    .slice(0, LENGTH);
+
 /** Six boxes for a course or check-in code. One hidden input holds the text, so paste and autofill work. */
 export function CodeInput({
   label,
@@ -48,14 +54,7 @@ export function CodeInput({
       <TextInput
         accessibilityLabel={label}
         value={value}
-        onChangeText={(t) =>
-          onChange(
-            t
-              .replace(/[^a-z0-9]/gi, '')
-              .toUpperCase()
-              .slice(0, LENGTH),
-          )
-        }
+        onChangeText={(t) => onChange(cleanCode(t))}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onSubmitEditing={onSubmit}

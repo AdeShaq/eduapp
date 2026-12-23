@@ -1,47 +1,48 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Form, useSubmit } from '@/components/forms';
 import { Banner, Button, Screen, T } from '@/components/ui';
-import { CodeInput } from '@/components/code-input';
+import { cleanCode, CodeInput } from '@/components/code-input';
 import { ClassCard } from '@/components/class-card';
+import { Scanner } from '@/components/scanner';
 import { Sparks, Stamp } from '@/components/stamp';
+import { toast } from '@/components/toast';
+import { redeemCode, type CodeKind } from '@/lib/codes';
 import { goBack } from '@/lib/nav';
-import { checkIn, getSession } from '@/lib/data';
+import { getSession } from '@/lib/data';
 import { time } from '@/lib/dates';
 import { useNow } from '@/lib/useNow';
-import { errorMessage } from '@/lib/supabase';
 import type { ClassSession } from '@/lib/types';
-import { cover, radius, space } from '@/theme';
+import { cover, space } from '@/theme';
 
-const PREFIX = 'eduapp:checkin:';
-
+/** Scan or type a code: to check in to a class or, opened with `for=join`, to join a course. */
 export default function CheckIn() {
-  const [code, setCode] = useState('');
-  const [scanning, setScanning] = useState(false);
+  const params = useLocalSearchParams<{ for?: string; code?: string }>();
+  const joining = params.for === 'join';
+  // Filled in when the phone's own camera opened the QR code.
+  const [code, setCode] = useState(() => cleanCode(params.code ?? ''));
   const now = useNow(10_000);
   const [done, setDone] = useState<ClassSession | null>(null);
-  const [permission, requestPermission] = useCameraPermissions();
-  const handled = useRef(false);
 
-  const finish = async (s: ClassSession) => {
+  const use = async (value: string, kind: CodeKind) => {
+    const r = await redeemCode(value, kind);
+    if (r.kind === 'join') {
+      toast(`You joined ${r.course.code}`);
+      router.replace(`/course/${r.course.id}`);
+      return;
+    }
     // The check-in answer has no course on it; the card needs its name and colour.
-    setDone(await getSession(s.id).catch(() => s));
+    setDone(await getSession(r.session.id).catch(() => r.session));
   };
 
-  const { busy, error, setError, submit } = useSubmit(async () => {
-    await finish(await checkIn(code));
+  const scanned = useRef<{ kind: CodeKind; code: string } | null>(null);
+  const { busy, error, submit } = useSubmit(async () => {
+    const scan = scanned.current;
+    scanned.current = null;
+    await use(scan?.code ?? code, scan?.kind ?? (joining ? 'join' : 'checkin'));
   });
-
-  async function startScan() {
-    if (!permission?.granted) {
-      const res = await requestPermission();
-      if (!res.granted) return;
-    }
-    handled.current = false;
-    setScanning(true);
-  }
 
   if (done) {
     return (
@@ -68,42 +69,30 @@ export default function CheckIn() {
 
   return (
     <Screen edges={['bottom']}>
+      <Stack.Screen options={{ title: joining ? 'Join a course' : 'Check in' }} />
       <Form>
-        <T tone="secondary">Scan the QR code on the lecturer’s screen, or type the 6-character code.</T>
+        <T tone="secondary">
+          {joining
+            ? 'Scan your lecturer’s course QR code, or type the 6-character code.'
+            : 'Scan the QR code on the lecturer’s screen, or type the 6-character code.'}
+        </T>
         {error ? <Banner tone="danger">{error}</Banner> : null}
-
-        {scanning ? (
-          <View style={{ height: 340, borderRadius: radius.xl, overflow: 'hidden' }}>
-            <CameraView
-              style={{ flex: 1 }}
-              facing="back"
-              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-              onBarcodeScanned={({ data }) => {
-                if (handled.current || !data.startsWith(PREFIX)) return;
-                handled.current = true;
-                setScanning(false);
-                const scanned = data.slice(PREFIX.length);
-                setCode(scanned);
-                checkIn(scanned)
-                  .then(finish)
-                  .catch((e) => setError(errorMessage(e)));
-              }}
-            />
-            <View pointerEvents="none" style={styles.aim}>
-              <View style={styles.frame} />
-            </View>
-          </View>
-        ) : Platform.OS !== 'web' ? (
-          <Button title="Scan QR code" onPress={startScan} />
+        {Platform.OS !== 'web' ? (
+          <Scanner
+            onScan={(scan) => {
+              scanned.current = scan;
+              setCode(scan.code);
+              submit();
+            }}
+          />
         ) : null}
-
-        <CodeInput label="Check-in code" value={code} onChange={setCode} onSubmit={submit} />
+        <CodeInput label={joining ? 'Course code' : 'Check-in code'} value={code} onChange={setCode} onSubmit={submit} />
         <Button
-          title="Check in"
+          title={joining ? 'Join course' : 'Check in'}
           onPress={submit}
           loading={busy}
           disabled={code.length !== 6}
-          kind={Platform.OS === 'web' || scanning ? 'primary' : 'secondary'}
+          kind={Platform.OS === 'web' || code.length === 6 ? 'primary' : 'secondary'}
         />
       </Form>
     </Screen>
@@ -113,6 +102,4 @@ export default function CheckIn() {
 const styles = StyleSheet.create({
   // Centred on where the stamp lands.
   sparks: { position: 'absolute', right: 84, top: 222, width: 1, height: 1 },
-  aim: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  frame: { width: 220, height: 220, borderRadius: radius.xl, borderWidth: 4, borderColor: '#FFFFFF' },
 });
