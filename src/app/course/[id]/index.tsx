@@ -2,6 +2,7 @@ import { format } from 'date-fns';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Share, Text, View } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
 
 import { toast } from '@/components/toast';
 import { ExpandScreen, useOrigin } from '@/components/expand';
@@ -23,11 +24,12 @@ import {
   upcomingAssignments,
   upcomingExams,
 } from '@/lib/data';
+import { codeLink } from '@/lib/codes';
 import { addDays, parseLocal, relative, startOfDay, WEEKDAYS } from '@/lib/dates';
 import { goBack } from '@/lib/nav';
 import { errorMessage } from '@/lib/supabase';
 import type { ClassSeries, Course } from '@/lib/types';
-import { space, usePalette } from '@/theme';
+import { radius, space, usePalette } from '@/theme';
 
 function confirm(title: string, message: string, action: string, run: () => void) {
   if (Platform.OS === 'web') {
@@ -119,8 +121,12 @@ export default function CourseScreen() {
 
       {manage ? (
         <Section title="Join code">
+          {/* QR codes need dark on light to scan, in dark mode too. */}
+          <View style={{ padding: space.md, backgroundColor: '#FFFFFF', borderRadius: radius.md, alignSelf: 'center' }}>
+            <QRCode value={codeLink('join', c.join_code)} size={200} />
+          </View>
           <BigCode code={c.join_code} />
-          <T tone="secondary">Students type this under Courses to join</T>
+          <T tone="secondary">Students scan or type this under Courses to join</T>
           <Button
             title="Share code"
             kind="secondary"

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { Platform } from 'react-native';
 
 import { CodeInput } from '@/components/code-input';
 import { toast } from '@/components/toast';
@@ -7,7 +8,8 @@ import { CourseStack } from '@/components/course-stack';
 import { Banner, Button, Empty, Header, Screen, Section, Skeleton, T } from '@/components/ui';
 import { canTeach, useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
-import { joinCourse, listCourses } from '@/lib/data';
+import { redeemCode } from '@/lib/codes';
+import { listCourses } from '@/lib/data';
 import { errorMessage } from '@/lib/supabase';
 import { space } from '@/theme';
 
@@ -23,10 +25,15 @@ export default function Courses() {
     setBusy(true);
     setError(null);
     try {
-      const c = await joinCourse(code);
+      const r = await redeemCode(code, 'join');
       setCode('');
-      toast(`You joined ${c.code}`);
-      router.push(`/course/${c.id}`);
+      if (r.kind === 'join') {
+        toast(`You joined ${r.course.code}`);
+        router.push(`/course/${r.course.id}`);
+      } else {
+        toast('That was a check-in code. You’re checked in');
+        router.push(`/session/${r.session.id}`);
+      }
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -68,10 +75,13 @@ export default function Courses() {
 
       {me.role === 'student' ? (
         <Section title="Join a course">
-          <T tone="secondary">Type the 6-character code from your lecturer</T>
+          <T tone="secondary">Type the 6-character code from your lecturer, or scan their QR code</T>
           <CodeInput label="Course code" value={code} onChange={setCode} onSubmit={join} />
           {error ? <Banner tone="danger">{error}</Banner> : null}
           <Button title="Join course" onPress={join} loading={busy} disabled={code.length !== 6} containerStyle={{ marginTop: space.xs }} />
+          {Platform.OS !== 'web' ? (
+            <Button title="Scan QR code" icon="qr-code-outline" kind="secondary" onPress={() => router.push('/check-in?for=join')} />
+          ) : null}
         </Section>
       ) : null}
 

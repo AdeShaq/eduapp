@@ -13,6 +13,7 @@ import { useSubmit } from '@/components/forms';
 import { Banner, BigCode, Button, Empty, Field, List, ListRow, Row, Section, Segmented, Skeleton, T, text } from '@/components/ui';
 import { useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
+import { codeLink } from '@/lib/codes';
 import { useNow } from '@/lib/useNow';
 import {
   attendanceList,
@@ -67,8 +68,9 @@ export default function SessionScreen() {
       <View style={{ gap: space.md }}>
         {movedFrom(s) ? <T tone="secondary">{movedFrom(s)}</T> : null}
         {s.note ? <Banner tone={cancelled ? 'danger' : 'warn'}>{s.note}</Banner> : null}
-        {student && !cancelled && live && mine.data === null ? (
-          <Button title="Check in to this class" onPress={() => router.push('/check-in')} />
+        {/* Always offered: the lecturer can open check-in early, late or on another day. */}
+        {student && !cancelled && mine.data === null ? (
+          <Button title="Check in to this class" kind={live ? 'primary' : 'secondary'} onPress={() => router.push('/check-in')} />
         ) : null}
         <Button title="Open course" kind="secondary" onPress={() => router.push(`/course/${s.course_id}`)} />
       </View>
@@ -122,7 +124,7 @@ function AttendancePanel({ session }: { session: ClassSession }) {
           </Row>
           {/* QR codes need dark on light to scan, in dark mode too. */}
           <View style={{ padding: space.md, backgroundColor: '#FFFFFF', borderRadius: radius.md, alignSelf: 'center' }}>
-            <QRCode value={`eduapp:checkin:${win.data.code}`} size={232} />
+            <QRCode value={codeLink('checkin', win.data.code)} size={232} />
           </View>
           <BigCode code={win.data.code} />
           {close.error ? <Banner tone="danger">{close.error}</Banner> : null}
