@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Attenda brand guidelines</title>
+<style>
+@font-face{font-family:Display;src:url(assets/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:Text;src:url(assets/Barlow-Medium.ttf);font-weight:500}
+@font-face{font-family:Text;src:url(assets/Barlow-SemiBold.ttf);font-weight:600}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);font:500 30px/1.36 Text,sans-serif;-webkit-font-smoothing:antialiased}
+section{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--paper);color:var(--ink)}
+body:not(.all) section{position:absolute;inset:0;visibility:hidden}body:not(.all) section.on{visibility:visible}
+section.blue{background:var(--blue);color:#fff}section.ink{background:var(--ink);color:var(--paper)}
+h1,h2,.d{font-family:Display;font-weight:400;letter-spacing:-.01em;line-height:.96}
+h2{font-size:108px;text-wrap:balance}
+.at{position:absolute}.fill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+p{text-wrap:pretty}
+svg{display:block;overflow:visible}
+.row{position:absolute;left:100px;right:100px;display:grid}
+.cell{position:relative;display:grid;place-items:center;overflow:hidden}
+.k{font-weight:600}
+/* The page number rides a bar that slides along the foot of the book, like a class through a day. */
+.day{position:absolute;left:100px;right:100px;bottom:52px;height:40px}
+.day i{position:absolute;left:0;right:0;top:19px;height:2px;background:currentColor;opacity:.28}
+.day b{position:absolute;top:0;width:118px;height:40px;border-radius:15px;background:var(--bar);color:var(--num);font:600 24px/40px Text;text-align:center}
+</style><body><script type="module" src="guidelines.js"></script></body></html>
