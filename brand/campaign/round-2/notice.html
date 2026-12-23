@@ -1,0 +1,18 @@
+<style>@font-face{font-family:G;src:url(fonts/specialgothic.ttf);font-weight:400 700;font-stretch:75% 100%}@font-face{font-family:H;src:url(f/coveredbyyourgrace.ttf)}
+*{margin:0;box-sizing:border-box}body{width:2000px;height:2828px;background:#fff;font:500 40px/1.25 G;color:#111;position:relative;overflow:hidden}
+.a{position:absolute}.big{font-weight:700;letter-spacing:-.045em;line-height:.86}table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:33px}td,th{border:3px solid #111;height:74px;text-align:center;font-weight:500}th{font-weight:700}</style>
+<div class=a style="left:250px;top:120px;right:150px;display:flex;justify-content:space-between;border-bottom:7px solid #111;padding-bottom:22px"><b>Department of Physics</b><span>200 Level, first semester</span></div>
+<div class="a big" style="left:236px;top:280px;font-size:392px">Your class<br>is at</div>
+<div class="a big" style="left:222px;top:930px;font-size:690px">10am</div>
+<canvas id=c class=a style="left:0;top:0" width=2000 height=2828></canvas>
+<div class=a style="left:250px;top:1800px;right:150px"><table id=t></table></div>
+<script>
+const T=[['','8','9','10','11','12','1','2','3'],['Mon','MTH 203','','','CHM 201','','','GST 211',''],['Tue','','CSC 201','','','','BIO 205','',''],['Wed','STA 201','','PHY 211','','','','',''],['Thu','','PHY 251','','','','MTH 205','',''],['Fri','GST 211','','','CSC 201','','','','']];
+t.innerHTML=T.map((q,j)=>'<tr>'+q.map((c,i)=>j&&i?`<td>${c}</td>`:`<th>${c}</th>`).join('')+'</tr>').join('')
+
+// pen strokes with uneven pressure
+const g=c.getContext('2d');let q=11;const R=()=>(q=q*16807%2147483647)/2147483647;
+function pen(P,w){let W=1;for(let k=0;k<P.length-1;k++){const [a,b]=[P[k],P[k+1]],z=P[k-1]||a,y=P[k+2]||b,n=Math.hypot(b[0]-a[0],b[1]-a[1])/2;for(let i=0;i<n;i++){const t=i/n,f=j=>.5*(2*a[j]+(b[j]-z[j])*t+(2*z[j]-5*a[j]+4*b[j]-y[j])*t*t+(3*a[j]-z[j]-3*b[j]+y[j])*t*t*t);W+=(.93+R()*.14-W)*.06;g.globalAlpha=.55+.35*R();g.beginPath();g.arc(f(0)+R()*1.4,f(1)+R()*1.4,w*W/2,0,7);g.fill()}}}
+g.fillStyle='#2338d2';pen([[150,1300],[620,1215],[1180,1185],[1840,1080]],25);pen([[1800,1170],[1200,1280],[700,1305],[215,1400]],21);
+document.fonts.ready.then(()=>{const td=[...t.rows[3].cells],b=td[3].getBoundingClientRect(),e=td[7].getBoundingClientRect();pen([[b.x+8,b.y+46],[b.x+80,b.y+38],[b.right-6,b.y+30]],8);pen([[b.right-20,b.y+66],[b.right+150,b.y+88],[e.x-90,e.y+80],[e.x+44,e.y+50]],7);pen([[e.x+8,e.y+40],[e.x+46,e.y+49],[e.x+26,e.y+82]],7)});
+</script>
