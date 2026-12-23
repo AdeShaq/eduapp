@@ -7,7 +7,6 @@ import { Banner, Button, Screen, T } from '@/components/ui';
 import { CodeInput } from '@/components/code-input';
 import { ClassCard } from '@/components/class-card';
 import { Sparks, Stamp } from '@/components/stamp';
-import { haptic } from '@/lib/haptics';
 import { goBack } from '@/lib/nav';
 import { checkIn, getSession } from '@/lib/data';
 import { time } from '@/lib/dates';
@@ -29,8 +28,6 @@ export default function CheckIn() {
   const finish = async (s: ClassSession) => {
     // The check-in answer has no course on it; the card needs its name and colour.
     setDone(await getSession(s.id).catch(() => s));
-    // Lands with the stamp.
-    setTimeout(haptic.success, 520);
   };
 
   const { busy, error, setError, submit } = useSubmit(async () => {
@@ -115,7 +112,7 @@ export default function CheckIn() {
 
 const styles = StyleSheet.create({
   // Centred on where the stamp lands.
-  sparks: { position: 'absolute', right: 84, top: 212, width: 1, height: 1 },
+  sparks: { position: 'absolute', right: 84, top: 222, width: 1, height: 1 },
   aim: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   frame: { width: 220, height: 220, borderRadius: radius.xl, borderWidth: 4, borderColor: '#FFFFFF' },
 });

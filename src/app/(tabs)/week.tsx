@@ -6,6 +6,7 @@ import Animated, { FadeInLeft, FadeInRight, useAnimatedStyle, useSharedValue, wi
 
 import { AssignmentRow, ExamRow } from '@/components/items';
 import { EASE, SPRING } from '@/components/motion';
+import { stock } from '@/components/material';
 import { blocksFrom, Timeline } from '@/components/timeline';
 import { Banner, Empty, Header, Icon, List, Screen, Section, Segmented, Skeleton, text } from '@/components/ui';
 import { useMe } from '@/lib/auth';
@@ -114,7 +115,7 @@ export default function Week() {
               </Pressable>
             </View>
             <View style={styles.strip} onLayout={(e) => setStripWidth(e.nativeEvent.layout.width)}>
-              {stripWidth ? <Animated.View style={[styles.thumb, { width: dayWidth, backgroundColor: p.primary }, thumb]} /> : null}
+              {stripWidth ? <Animated.View style={[styles.thumb, stock(p.primary), { width: dayWidth }, thumb]} /> : null}
               {days.map((d, i) => {
                 const on = isSameDay(d, selected);
                 const today = isSameDay(d, new Date(now));

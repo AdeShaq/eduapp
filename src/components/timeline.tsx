@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInLeft } from 'react-native-reanimated';
 
@@ -6,6 +5,8 @@ import { isSameDay, startOfDay, time } from '@/lib/dates';
 import type { ClassSession, Exam } from '@/lib/types';
 import { cover, font, radius, usePalette } from '@/theme';
 
+import { Source } from './expand';
+import { stock } from './material';
 import { EASE, LiveDot, Press } from './motion';
 import { text } from './ui';
 
@@ -22,6 +23,8 @@ export type Block = {
   color: string;
   status: 'scheduled' | 'cancelled' | 'rescheduled' | 'exam';
   href: string;
+  /** What is already known about the class, for the page it opens. */
+  session?: ClassSession;
 };
 
 export function blocksFrom(sessions: ClassSession[], exams: Exam[] = []): Block[] {
@@ -36,6 +39,7 @@ export function blocksFrom(sessions: ClassSession[], exams: Exam[] = []): Block[
       color: s.course?.color ?? '#737373',
       status: s.status,
       href: `/session/${s.id}`,
+      session: s,
     })),
     ...exams.map<Block>((e) => ({
       id: e.id,
@@ -125,7 +129,7 @@ export function Timeline({ day: date, blocks, now }: { day: Date; blocks: Block[
           const live = !cancelled && now >= b.start && now < b.end;
           const past = now >= b.end;
           const compact = height < 72;
-          const { bg, ink } = cancelled ? { bg: p.bg, ink: p.text2 } : past ? { bg: p.raised, ink: p.text2 } : cover(b.color);
+          const { bg, ink } = cancelled ? { bg: p.bg, ink: p.text2 } : past ? { bg: p.well, ink: p.text2 } : cover(b.color);
           const note = cancelled ? 'Cancelled' : b.status === 'rescheduled' ? 'Moved' : b.status === 'exam' ? 'Exam' : null;
           return (
             <Animated.View
@@ -134,42 +138,46 @@ export function Timeline({ day: date, blocks, now }: { day: Date; blocks: Block[
                 .delay(120 + i * 70)
                 .easing(EASE)}
               style={[styles.block, { top, height, left: `${(pos.lane / pos.lanes) * 100}%`, width: `${100 / pos.lanes}%` }]}>
-              <Press
-                onPress={() => router.push(b.href as never)}
-                accessibilityRole="button"
-                accessibilityLabel={`${b.code} ${b.title}, ${time(new Date(b.start).toISOString())}${cancelled ? ', cancelled' : live ? ', happening now' : ''}`}
-                containerStyle={{ flex: 1 }}
-                style={[
-                  styles.blockInner,
-                  { backgroundColor: bg },
-                  cancelled && { borderWidth: 1.5, borderStyle: 'dashed', borderColor: p.muted },
-                ]}>
-                <View style={styles.blockTop}>
-                  <Text style={[text.meta, { color: ink, flexShrink: 1 }]} numberOfLines={1}>
-                    {time(new Date(b.start).toISOString())}–{time(new Date(b.end).toISOString())}
-                    {compact && b.location ? `  ${b.location}` : ''}
-                  </Text>
-                  {live ? (
-                    <LiveDot color={ink} />
-                  ) : note ? (
-                    <Text style={[text.meta, { color: ink, fontFamily: font.semibold }]}>{note}</Text>
-                  ) : null}
-                </View>
-                <Text
-                  numberOfLines={compact ? 1 : 2}
-                  style={[
-                    text.label,
-                    { color: ink, fontFamily: font.display, fontSize: 20, lineHeight: 22 },
-                    cancelled && { textDecorationLine: 'line-through' },
-                  ]}>
-                  {[b.code, b.title].filter(Boolean).join(' ')}
-                </Text>
-                {!compact && b.location ? (
-                  <Text style={[text.small, { color: ink }]} numberOfLines={1}>
-                    {b.location}
-                  </Text>
-                ) : null}
-              </Press>
+              <Source href={b.href} data={b.session} style={{ flex: 1 }}>
+                {(open) => (
+                  <Press
+                    onPress={open}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${b.code} ${b.title}, ${time(new Date(b.start).toISOString())}${cancelled ? ', cancelled' : live ? ', happening now' : ''}`}
+                    containerStyle={{ flex: 1 }}
+                    style={[
+                      styles.blockInner,
+                      cancelled || past ? { backgroundColor: bg } : stock(bg),
+                      cancelled && { borderWidth: 1.5, borderStyle: 'dashed', borderColor: p.muted },
+                    ]}>
+                    <View style={styles.blockTop}>
+                      <Text style={[text.meta, { color: ink, flexShrink: 1 }]} numberOfLines={1}>
+                        {time(new Date(b.start).toISOString())}–{time(new Date(b.end).toISOString())}
+                        {compact && b.location ? `  ${b.location}` : ''}
+                      </Text>
+                      {live ? (
+                        <LiveDot color={ink} />
+                      ) : note ? (
+                        <Text style={[text.meta, { color: ink, fontFamily: font.semibold }]}>{note}</Text>
+                      ) : null}
+                    </View>
+                    <Text
+                      numberOfLines={compact ? 1 : 2}
+                      style={[
+                        text.label,
+                        { color: ink, fontFamily: font.display, fontSize: 20, lineHeight: 22 },
+                        cancelled && { textDecorationLine: 'line-through' },
+                      ]}>
+                      {[b.code, b.title].filter(Boolean).join(' ')}
+                    </Text>
+                    {!compact && b.location ? (
+                      <Text style={[text.small, { color: ink }]} numberOfLines={1}>
+                        {b.location}
+                      </Text>
+                    ) : null}
+                  </Press>
+                )}
+              </Source>
             </Animated.View>
           );
         })}

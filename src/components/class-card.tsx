@@ -2,7 +2,16 @@ import { differenceInCalendarDays } from 'date-fns';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 import { dateTime, dayLabel, time } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
@@ -10,6 +19,8 @@ import type { ClassSession } from '@/lib/types';
 import { useNow } from '@/lib/useNow';
 import { cover, radius, space, usePalette } from '@/theme';
 
+import { Source } from './expand';
+import { groove, Sheen, stock } from './material';
 import { dragging, EASE, LiveDot, Press, SPRING } from './motion';
 import { Roll } from './roll';
 import { Stamp } from './stamp';
@@ -37,14 +48,27 @@ type CardClass = Pick<ClassSession, 'starts_at' | 'ends_at' | 'location' | 'stat
 const BASE = 272;
 
 /** A class as a card in its course's colour. While the class runs, a bar fills across it. */
-export function ClassCard({ s, stamp, now, still }: { s: CardClass; stamp?: ReactNode; now: number; still?: boolean }) {
+export function ClassCard({
+  s,
+  stamp,
+  now,
+  still,
+  shift,
+}: {
+  s: CardClass;
+  stamp?: ReactNode;
+  now: number;
+  still?: boolean;
+  /** How far the card has been dragged, so the light on it moves. */
+  shift?: SharedValue<number>;
+}) {
   const p = usePalette();
   const { fontScale } = useWindowDimensions();
   const start = new Date(s.starts_at).getTime();
   const end = new Date(s.ends_at).getTime();
   const cancelled = s.status === 'cancelled';
   const live = !cancelled && now >= start && now < end;
-  const { bg, ink, shade } = cancelled ? { bg: p.raised, ink: p.text, shade: 'transparent' } : cover(s.course?.color);
+  const { bg, ink } = cancelled ? { bg: p.surface, ink: p.text } : cover(s.course?.color);
   // A cancelled class is only ever cancelled, whoever was there.
   const mark = cancelled ? <Stamp label="Cancelled" color={p.danger} /> : stamp;
   const { caption, value } = clock(start, end, now);
@@ -57,7 +81,8 @@ export function ClassCard({ s, stamp, now, still }: { s: CardClass; stamp?: Reac
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: `${(fill.get() - 1) * 100}%` }] }));
 
   return (
-    <View style={[styles.card, { backgroundColor: bg, height: BASE * Math.min(Math.max(fontScale, 1), 1.5) }]}>
+    <View style={[styles.card, stock(bg), { height: BASE * Math.min(Math.max(fontScale, 1), 1.5) }]}>
+      <Sheen shift={shift} />
       <View style={styles.between}>
         <T variant="heading" color={ink}>
           {s.course?.code}
@@ -82,9 +107,9 @@ export function ClassCard({ s, stamp, now, still }: { s: CardClass; stamp?: Reac
         </T>
       </View>
 
-      <View style={{ gap: 10 }}>
+      <View style={[styles.panel, groove]}>
         {live ? (
-          <View style={[styles.bar, { backgroundColor: shade }]}>
+          <View style={styles.bar}>
             <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: ink }, fillStyle]} />
           </View>
         ) : null}
@@ -93,7 +118,7 @@ export function ClassCard({ s, stamp, now, still }: { s: CardClass; stamp?: Reac
             <T variant="meta" color={ink}>
               Room
             </T>
-            <T variant="heading" color={ink} numberOfLines={1}>
+            <T variant="heading" color={ink} numberOfLines={1} style={s.location.length > 14 && { fontSize: 21 }}>
               {s.location || 'Not set'}
             </T>
           </View>
@@ -126,16 +151,19 @@ function DeckCard({
   depth,
   count,
   onNext,
-  onOpen,
+  href,
+  data,
   label,
   children,
 }: {
   depth: number;
   count: number;
   onNext: () => void;
-  onOpen: () => void;
+  /** The page this card opens into. Without one, a tap brings up the next card. */
+  href?: string;
+  data?: unknown;
   label: string;
-  children: ReactNode;
+  children: (shift: SharedValue<number>) => ReactNode;
 }) {
   const reduced = useReducedMotion();
   const top = depth === 0;
@@ -145,6 +173,8 @@ function DeckCard({
   useEffect(() => {
     d.set(reduced ? depth : withSpring(depth, SPRING));
   }, [d, depth, reduced]);
+
+  const shift = useDerivedValue(() => Math.max(-1, Math.min(1, x.get() / 160)));
 
   const pan = usePanGesture({
     enabled: top && count > 1,
@@ -160,7 +190,7 @@ function DeckCard({
       const thrown = Math.abs(e.translationX) > width * 0.24 || Math.abs(e.velocityX) > 700;
       // The card is let go where it is and slides back in underneath the others.
       if (thrown) {
-        haptic.select();
+        haptic.flick();
         onNext();
       }
       x.set(withSpring(0, { damping: 22, stiffness: 180 }));
@@ -171,6 +201,8 @@ function DeckCard({
     transform: [{ translateX: x.get() }, { translateY: -d.get() * PEEK }, { rotate: `${x.get() / 26}deg` }, { scale: 1 - d.get() * 0.05 }],
   }));
 
+  const dim = useAnimatedStyle(() => ({ opacity: Math.min(0.4, Math.max(0, d.get()) * 0.16) }));
+
   return (
     <Animated.View
       style={[top ? null : styles.under, { zIndex: count - depth, transformOrigin: 'top' }, style]}
@@ -179,9 +211,15 @@ function DeckCard({
       pointerEvents={top ? 'auto' : 'none'}>
       <GestureDetector gesture={pan} touchAction="pan-y">
         <View>
-          <Press onPress={onOpen} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={label}>
-            {children}
-          </Press>
+          <Source href={href ?? ''} same data={data}>
+            {(open) => (
+              <Press onPress={href ? open : onNext} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={label}>
+                {children(shift)}
+              </Press>
+            )}
+          </Source>
+          {/* Further down the deck, less light. */}
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, dim]} />
         </View>
       </GestureDetector>
     </Animated.View>
@@ -194,11 +232,12 @@ function DeckCard({
  */
 export function ClassDeck({
   sessions,
-  onOpen,
+  hrefOf,
   ink,
 }: {
   sessions: CardClass[];
-  onOpen?: (i: number) => void;
+  /** The page each card opens into. */
+  hrefOf?: (i: number) => string;
   /** Colour of the times under the deck, when it isn't on the page colour. */
   ink?: string;
 }) {
@@ -218,9 +257,10 @@ export function ClassDeck({
             depth={(i - front + n) % n}
             count={n}
             onNext={() => setAt(front + 1)}
-            onOpen={() => (onOpen ? onOpen(i) : setAt(front + 1))}
+            href={hrefOf?.(i)}
+            data={s}
             label={`${s.course?.code} ${s.course?.title}, ${time(s.starts_at)}, ${s.location}`}>
-            <ClassCard s={s} now={now} />
+            {(shift) => <ClassCard s={s} now={now} shift={shift} />}
           </DeckCard>
         ))}
       </View>
@@ -253,11 +293,28 @@ export function ClassDeck({
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.xl, padding: space.xl, paddingTop: space.lg, justifyContent: 'space-between', overflow: 'hidden' },
+  card: {
+    borderRadius: radius.xl,
+    padding: space.xl,
+    paddingTop: space.lg,
+    paddingBottom: space.md,
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+  },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  stamp: { position: 'absolute', right: space.lg, bottom: space.xl },
-  bar: { height: 5, borderRadius: 3, overflow: 'hidden' },
+  stamp: { position: 'absolute', right: space.lg, bottom: 14 },
+  // A place pressed into the card for the two things to look up, with the same margin all round.
+  panel: {
+    marginHorizontal: -space.sm,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: 10,
+    gap: 10,
+    overflow: 'hidden',
+  },
+  bar: { position: 'absolute', left: 0, right: 0, top: 0, height: 4, overflow: 'hidden' },
+  dim: { backgroundColor: '#000000', borderRadius: radius.xl },
   under: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   jump: { minHeight: 44, paddingHorizontal: space.sm, justifyContent: 'center' },
   jumpBar: { height: 4, borderRadius: 2 },

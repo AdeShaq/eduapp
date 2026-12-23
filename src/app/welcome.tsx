@@ -6,6 +6,7 @@ import Animated, { FadeInRight, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ClassCard, ClassDeck } from '@/components/class-card';
+import { gradient, stock } from '@/components/material';
 import { EASE, Press } from '@/components/motion';
 import { Roll } from '@/components/roll';
 import { Sparks, Stamp } from '@/components/stamp';
@@ -151,7 +152,8 @@ export default function Welcome() {
     me.role === 'student' ? ('/courses' as const) : canTeach(me) && me.role === 'lecturer' ? ('/course/new' as const) : undefined;
 
   return (
-    <View style={{ flex: 1, backgroundColor: BRAND }}>
+    <View
+      style={[{ flex: 1, backgroundColor: BRAND }, gradient('linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.12))')]}>
       <StatusBar style="light" />
       <SafeAreaView style={styles.screen}>
         <View style={styles.top}>
@@ -201,6 +203,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 56, paddingHorizontal: space.xl },
   body: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space.xl, paddingBottom: space.xxl },
-  key: { flex: 1, height: 84, borderRadius: radius.md, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  key: { flex: 1, height: 84, borderRadius: radius.md, ...stock('#FFFFFF', 'high'), alignItems: 'center', justifyContent: 'center' },
   present: { alignSelf: 'center', marginTop: space.xxl },
 });

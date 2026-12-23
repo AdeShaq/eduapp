@@ -4,6 +4,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { font, radius, usePalette } from '@/theme';
 
+import { stock, useWell } from './material';
 import { EASE } from './motion';
 
 const LENGTH = 6;
@@ -21,6 +22,7 @@ export function CodeInput({
   onSubmit: () => void;
 }) {
   const p = usePalette();
+  const well = useWell();
   const [focused, setFocused] = useState(false);
   return (
     <View>
@@ -31,10 +33,7 @@ export function CodeInput({
           return (
             <View
               key={i}
-              style={[
-                styles.box,
-                { backgroundColor: char ? p.text : p.raised, borderColor: active ? (char ? p.now : p.text) : 'transparent' },
-              ]}>
+              style={[styles.box, char ? [well, stock(p.text)] : well, { borderColor: active ? (char ? p.now : p.text) : 'transparent' }]}>
               {char ? (
                 <Animated.View key={char} entering={ZoomIn.duration(180).easing(EASE)}>
                   <Text allowFontScaling={false} style={[styles.char, { color: p.bg }]}>

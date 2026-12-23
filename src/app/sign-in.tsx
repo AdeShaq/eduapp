@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Logo } from '@/components/logo';
+import { stock } from '@/components/material';
 import { Enter } from '@/components/motion';
 import { Banner, Button, Field, T } from '@/components/ui';
 import { errorMessage, supabase } from '@/lib/supabase';
@@ -98,7 +99,7 @@ export default function SignIn() {
 }
 
 const styles = StyleSheet.create({
-  top: { backgroundColor: BRAND, paddingBottom: 40 },
+  top: { ...stock(BRAND, 'high'), paddingBottom: 40, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: space.xxl, gap: space.xxl },
   form: { paddingTop: space.xxxl },
 });

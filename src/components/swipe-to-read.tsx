@@ -44,7 +44,7 @@ export function SwipeToRead({ enabled, onRead, children }: { enabled: boolean; o
         <T variant="heading">Read</T>
       </Animated.View>
       <GestureDetector gesture={pan} touchAction="pan-y">
-        <Animated.View style={[{ backgroundColor: p.bg }, row]}>{children}</Animated.View>
+        <Animated.View style={[{ backgroundColor: p.surface }, row]}>{children}</Animated.View>
       </GestureDetector>
     </View>
   );

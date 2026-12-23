@@ -1,14 +1,18 @@
 import { useColorScheme } from 'react-native';
 
-// Plain paper and ink. The interface itself has no colour, so the only colour
-// on a screen belongs to a course. Orange only ever means "now" or "new".
+// A desk, with paper on it. `bg` is the desk, `surface` is anything lying on top
+// of it, and `well` is anything pressed into it. The interface has no colour of
+// its own, so the only colour on a screen belongs to a course. Orange only ever
+// means "now" or "new".
 const light = {
-  bg: '#FFFFFF',
+  bg: '#ECECE9',
+  surface: '#FFFFFF',
   raised: '#F0F0EE',
+  well: '#DFDFDB',
   line: 'rgba(18, 18, 18, 0.13)',
   text: '#121212',
   text2: '#4A4A47',
-  muted: '#6B6B67',
+  muted: '#62625E',
   primary: '#121212',
   onPrimary: '#FFFFFF',
   now: '#FF5B1F',
@@ -17,8 +21,10 @@ const light = {
 };
 
 const dark: typeof light = {
-  bg: '#0B0B0B',
-  raised: '#1E1E1D',
+  bg: '#0C0C0D',
+  surface: '#1B1B1C',
+  raised: '#29292A',
+  well: '#040404',
   line: 'rgba(255, 255, 255, 0.16)',
   text: '#F5F5F2',
   text2: '#BDBDB8',
@@ -31,6 +37,8 @@ const dark: typeof light = {
 };
 
 export type Palette = typeof light;
+
+export const useDark = () => useColorScheme() === 'dark';
 
 export function usePalette(): Palette {
   return useColorScheme() === 'dark' ? dark : light;

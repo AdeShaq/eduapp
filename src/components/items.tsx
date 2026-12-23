@@ -3,12 +3,16 @@ import { router } from 'expo-router';
 import { Fragment } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+
 import { dateTime, relative, time } from '@/lib/dates';
 import type { Assignment, ClassSession, Exam } from '@/lib/types';
 import { useNow } from '@/lib/useNow';
-import { cover, font, space, usePalette } from '@/theme';
+import { cover, font, radius, space, usePalette } from '@/theme';
 
 import { KIND_LABEL } from './class-card';
+import { Source, useArrival } from './expand';
+import { Sheen, stock, useSheet } from './material';
 import { Press } from './motion';
 import type { Block } from './timeline';
 import { Badge, CourseTag, ListRow, T, text } from './ui';
@@ -19,6 +23,7 @@ import { Badge, CourseTag, ListRow, T, text } from './ui';
  */
 export function DayList({ blocks, now }: { blocks: Block[]; now: number }) {
   const p = usePalette();
+  const sheet = useSheet();
   // Now sits above the first thing that hasn't started.
   const nowAt = blocks.findIndex((b) => b.start > now);
   const nowLine = (
@@ -30,7 +35,7 @@ export function DayList({ blocks, now }: { blocks: Block[]; now: number }) {
     </View>
   );
   return (
-    <View style={{ borderTopWidth: 2, borderColor: p.text }}>
+    <View style={[styles.sheet, sheet]}>
       {blocks.map((b, i) => {
         const cancelled = b.status === 'cancelled';
         const past = b.end <= now;
@@ -45,32 +50,36 @@ export function DayList({ blocks, now }: { blocks: Block[]; now: number }) {
               </T>
             ) : null}
             {i === nowAt ? nowLine : null}
-            <Press
-              onPress={() => router.push(b.href as never)}
-              accessibilityRole="button"
-              accessibilityLabel={`${b.code} ${b.title}, ${time(new Date(b.start).toISOString())}${note ? `, ${note.toLowerCase()}` : ''}`}
-              scaleTo={0.985}
-              style={[styles.line, i > 0 && i !== nowAt && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: p.line }]}>
-              <View>
-                <Text
-                  allowFontScaling={false}
-                  style={[styles.time, { color: past || cancelled ? p.muted : p.text }, cancelled && styles.struck]}>
-                  {time(new Date(b.start).toISOString())}
-                </Text>
-                <T variant="meta" tone="muted">
-                  to {time(new Date(b.end).toISOString())}
-                </T>
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <T variant="label" color={past || cancelled ? p.muted : p.text} numberOfLines={2} style={cancelled && styles.struck}>
-                  {b.title}
-                </T>
-                <T variant="small" tone={past || cancelled ? 'muted' : 'secondary'} numberOfLines={2}>
-                  {[note, b.location].filter(Boolean).join(', ')}
-                </T>
-              </View>
-              <CourseTag code={b.code} color={b.color} off={past || cancelled} />
-            </Press>
+            <Source href={b.href} data={b.session}>
+              {(open) => (
+                <Press
+                  onPress={open}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${b.code} ${b.title}, ${time(new Date(b.start).toISOString())}${note ? `, ${note.toLowerCase()}` : ''}`}
+                  scaleTo={0.985}
+                  style={[styles.line, i > 0 && i !== nowAt && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: p.line }]}>
+                  <View>
+                    <Text
+                      allowFontScaling={false}
+                      style={[styles.time, { color: past || cancelled ? p.muted : p.text }, cancelled && styles.struck]}>
+                      {time(new Date(b.start).toISOString())}
+                    </Text>
+                    <T variant="meta" tone="muted">
+                      to {time(new Date(b.end).toISOString())}
+                    </T>
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T variant="label" color={past || cancelled ? p.muted : p.text} numberOfLines={2} style={cancelled && styles.struck}>
+                      {b.title}
+                    </T>
+                    <T variant="small" tone={past || cancelled ? 'muted' : 'secondary'} numberOfLines={2}>
+                      {[note, b.location].filter(Boolean).join(', ')}
+                    </T>
+                  </View>
+                  <CourseTag code={b.code} color={b.color} off={past || cancelled} />
+                </Press>
+              )}
+            </Source>
           </Fragment>
         );
       })}
@@ -85,30 +94,38 @@ export function SessionRow({ s }: { s: ClassSession }) {
   const cancelled = s.status === 'cancelled';
   const d = new Date(s.starts_at);
   return (
-    <ListRow
-      onPress={() => router.push(`/session/${s.id}`)}
-      leading={
-        <View style={{ width: 56 }}>
-          <Text
-            allowFontScaling={false}
-            style={{ fontFamily: font.display, fontSize: 32, lineHeight: 32, color: cancelled ? p.muted : p.text }}>
-            {format(d, 'd')}
-          </Text>
-          <T variant="meta" tone="secondary">
-            {format(d, 'EEE MMM')}
-          </T>
-        </View>
-      }
-      title={
-        <T variant="label" color={cancelled ? p.muted : p.text} style={cancelled && styles.struck}>
-          {time(s.starts_at)} to {time(s.ends_at)}
-        </T>
-      }
-      sub={[KIND_LABEL[s.kind], s.location, s.note].filter(Boolean).join(', ')}
-      trailing={
-        cancelled ? <Badge label="Cancelled" tone="danger" /> : s.status === 'rescheduled' ? <Badge label="Moved" tone="strong" /> : null
-      }
-    />
+    <Source href={`/session/${s.id}`} data={s}>
+      {(open) => (
+        <ListRow
+          onPress={open}
+          leading={
+            <View style={{ width: 56 }}>
+              <Text
+                allowFontScaling={false}
+                style={{ fontFamily: font.display, fontSize: 32, lineHeight: 32, color: cancelled ? p.muted : p.text }}>
+                {format(d, 'd')}
+              </Text>
+              <T variant="meta" tone="secondary">
+                {format(d, 'EEE MMM')}
+              </T>
+            </View>
+          }
+          title={
+            <T variant="label" color={cancelled ? p.muted : p.text} style={cancelled && styles.struck}>
+              {time(s.starts_at)} to {time(s.ends_at)}
+            </T>
+          }
+          sub={[KIND_LABEL[s.kind], s.location, s.note].filter(Boolean).join(', ')}
+          trailing={
+            cancelled ? (
+              <Badge label="Cancelled" tone="danger" />
+            ) : s.status === 'rescheduled' ? (
+              <Badge label="Moved" tone="strong" />
+            ) : null
+          }
+        />
+      )}
+    </Source>
   );
 }
 
@@ -156,18 +173,27 @@ export function CourseCover({
   children?: React.ReactNode;
 }) {
   const { bg, ink } = cover(color);
+  // Starts at the size it has on the card in the stack.
+  const t = useArrival();
+  const grow = useAnimatedStyle(() => ({ transform: [{ scale: 1 - (1 - (t?.get() ?? 1)) * (1 - 44 / 84) }] }));
+  const rise = useAnimatedStyle(() => ({ transform: [{ translateY: -(1 - (t?.get() ?? 1)) * 44 }] }));
   return (
-    <View style={[styles.cover, { backgroundColor: bg }]}>
-      <Text
-        allowFontScaling={false}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        style={{ fontFamily: font.display, fontSize: 84, lineHeight: 88, color: ink }}>
-        {code}
-      </Text>
-      <T color={ink} variant="label" style={{ fontSize: 18, lineHeight: 23 }}>
-        {title}
-      </T>
+    <View style={[styles.cover, stock(bg)]}>
+      <Sheen />
+      <Animated.View style={[{ transformOrigin: 'top left' }, grow]}>
+        <Text
+          allowFontScaling={false}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ fontFamily: font.display, fontSize: 84, lineHeight: 88, color: ink }}>
+          {code}
+        </Text>
+      </Animated.View>
+      <Animated.View style={rise}>
+        <T color={ink} variant="label" style={{ fontSize: 18, lineHeight: 23 }}>
+          {title}
+        </T>
+      </Animated.View>
       {foot ? (
         <T color={ink} variant="small">
           {foot}
@@ -184,5 +210,6 @@ const styles = StyleSheet.create({
   struck: { textDecorationLine: 'line-through' },
   gap: { paddingLeft: 72 + space.md, paddingBottom: space.md },
   now: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 2 },
-  cover: { borderRadius: 22, padding: space.xl, gap: 2 },
+  cover: { borderRadius: radius.xl, padding: space.xl, paddingTop: space.lg, gap: 2, overflow: 'hidden' },
+  sheet: { borderRadius: radius.lg, paddingHorizontal: space.lg },
 });

@@ -3,16 +3,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 
 import type { Course } from '@/lib/types';
-import { cover, font, radius, space, usePalette } from '@/theme';
+import { cover, font, radius, space } from '@/theme';
 
+import { Source } from './expand';
+import { Sheen, stock } from './material';
 import { Press, SPRING } from './motion';
 import { T } from './ui';
 
 const TALL = 156;
 const SHOWN = 96;
 
-function CourseCard({ c, i, last, foot, onPress }: { c: Course; i: number; last: boolean; foot?: string | null; onPress: () => void }) {
-  const p = usePalette();
+function CourseCard({ c, i, last, foot }: { c: Course; i: number; last: boolean; foot?: string | null }) {
   const { bg, ink } = cover(c.color);
   const reduced = useReducedMotion();
   // Starts tucked behind the card above, then drops into place.
@@ -26,60 +27,51 @@ function CourseCard({ c, i, last, foot, onPress }: { c: Course; i: number; last:
   }));
   return (
     <Animated.View style={[{ height: last ? TALL : SHOWN }, style]}>
-      <Press
-        accessibilityRole="button"
-        accessibilityLabel={`${c.code} ${c.title}`}
-        scaleTo={1}
-        onPressIn={() => lift.set(withSpring(1, SPRING))}
-        onPressOut={() => lift.set(withSpring(0, SPRING))}
-        onPress={onPress}
-        style={[styles.card, { backgroundColor: bg, borderColor: p.bg }]}>
-        <View style={{ flex: 1 }}>
-          <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: font.display, fontSize: 44, lineHeight: 46, color: ink }}>
-            {c.code}
-          </Text>
-          <T variant="label" color={ink} numberOfLines={1}>
-            {c.title}
-          </T>
-          {last && foot ? (
-            <T variant="small" color={ink} numberOfLines={1} style={{ marginTop: 'auto' }}>
-              {foot}
-            </T>
-          ) : null}
-        </View>
-      </Press>
+      <Source href={`/course/${c.id}`} same data={c}>
+        {(open) => (
+          <Press
+            accessibilityRole="button"
+            accessibilityLabel={`${c.code} ${c.title}`}
+            scaleTo={1}
+            onPressIn={() => lift.set(withSpring(1, SPRING))}
+            onPressOut={() => lift.set(withSpring(0, SPRING))}
+            onPress={open}
+            style={[styles.card, stock(bg, 'high')]}>
+            <Sheen />
+            <View style={{ flex: 1 }}>
+              <Text
+                allowFontScaling={false}
+                numberOfLines={1}
+                style={{ fontFamily: font.display, fontSize: 44, lineHeight: 46, color: ink }}>
+                {c.code}
+              </Text>
+              <T variant="label" color={ink} numberOfLines={1}>
+                {c.title}
+              </T>
+              {last && foot ? (
+                <T variant="small" color={ink} numberOfLines={1} style={{ marginTop: 'auto' }}>
+                  {foot}
+                </T>
+              ) : null}
+            </View>
+          </Press>
+        )}
+      </Source>
     </Animated.View>
   );
 }
 
 /** Courses as cards standing in a pocket. Holding one pulls it up; letting go opens it. */
-export function CourseStack({
-  courses,
-  foot,
-  onOpen,
-}: {
-  courses: Course[];
-  foot: (c: Course) => string | null;
-  onOpen: (c: Course) => void;
-}) {
+export function CourseStack({ courses, foot }: { courses: Course[]; foot: (c: Course) => string | null }) {
   return (
     <View>
       {courses.map((c, i) => (
-        <CourseCard key={c.id} c={c} i={i} last={i === courses.length - 1} foot={foot(c)} onPress={() => onOpen(c)} />
+        <CourseCard key={c.id} c={c} i={i} last={i === courses.length - 1} foot={foot(c)} />
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // The border is the page colour, so two courses of one colour still read as two cards.
-  card: {
-    height: TALL,
-    marginHorizontal: -2,
-    marginTop: -2,
-    borderWidth: 2,
-    borderRadius: radius.xl,
-    paddingHorizontal: space.xl,
-    paddingVertical: 14,
-  },
+  card: { height: TALL, borderRadius: radius.xl, paddingHorizontal: space.xl, paddingVertical: space.lg, overflow: 'hidden' },
 });

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 
+import { haptic } from '@/lib/haptics';
 import { COURSE_COLORS, font, radius } from '@/theme';
 
 import { EASE } from './motion';
@@ -23,7 +24,11 @@ export function Stamp({
   const reduced = useReducedMotion();
   const t = useSharedValue(land && !reduced ? 0 : 1);
   useEffect(() => {
-    if (land && !reduced) t.set(withDelay(delay, withSpring(1, { damping: 15, stiffness: 320, mass: 0.7 })));
+    if (!land) return;
+    if (!reduced) t.set(withDelay(delay, withSpring(1, { damping: 15, stiffness: 320, mass: 0.7 })));
+    // Felt as it hits the card, a moment after it starts to fall.
+    const hit = setTimeout(haptic.stamp, delay + 70);
+    return () => clearTimeout(hit);
   }, [delay, land, reduced, t]);
   const style = useAnimatedStyle(() => ({
     opacity: Math.min(1, t.get() * 3),

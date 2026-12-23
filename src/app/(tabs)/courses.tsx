@@ -9,7 +9,6 @@ import { canTeach, useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import { joinCourse, listCourses } from '@/lib/data';
 import { errorMessage } from '@/lib/supabase';
-import type { Course } from '@/lib/types';
 import { space } from '@/theme';
 
 export default function Courses() {
@@ -38,8 +37,6 @@ export default function Courses() {
   const mine = (courses.data ?? []).filter((c) => me.role !== 'admin' || c.lecturer_id === me.id);
   const others = me.role === 'admin' ? (courses.data ?? []).filter((c) => c.lecturer_id !== me.id) : [];
 
-  const open = (c: Course) => router.push(`/course/${c.id}`);
-
   return (
     <Screen refreshing={courses.refreshing} onRefresh={courses.refresh}>
       <Header
@@ -53,7 +50,7 @@ export default function Courses() {
       ) : null}
 
       {mine.length ? (
-        <CourseStack courses={mine} foot={(c) => (teacher ? c.semester : (c.lecturer?.full_name ?? c.semester))} onOpen={open} />
+        <CourseStack courses={mine} foot={(c) => (teacher ? c.semester : (c.lecturer?.full_name ?? c.semester))} />
       ) : courses.loading ? (
         <Skeleton height={96} />
       ) : (
@@ -80,7 +77,7 @@ export default function Courses() {
 
       {others.length ? (
         <Section title="All courses">
-          <CourseStack courses={others} foot={(c) => c.lecturer?.full_name ?? null} onOpen={open} />
+          <CourseStack courses={others} foot={(c) => c.lecturer?.full_name ?? null} />
         </Section>
       ) : null}
     </Screen>

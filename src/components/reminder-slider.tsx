@@ -4,8 +4,9 @@ import { GestureDetector, usePanGesture, useTapGesture, useSimultaneousGestures 
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { haptic } from '@/lib/haptics';
-import { space, usePalette } from '@/theme';
+import { space, useDark, usePalette } from '@/theme';
 
+import { stock, useWell } from './material';
 import { SPRING } from './motion';
 import { Roll } from './roll';
 import { T } from './ui';
@@ -19,6 +20,8 @@ const KNOB = 36;
  */
 export function ReminderSlider({ value, onChange }: { value: number; onChange: (minutes: number) => void }) {
   const p = usePalette();
+  const dark = useDark();
+  const well = useWell();
   const [width, setWidth] = useState(0);
   const saved = Math.max(0, STOPS.indexOf(value));
   const [stop, setStop] = useState(saved);
@@ -88,13 +91,15 @@ export function ReminderSlider({ value, onChange }: { value: number; onChange: (
             settle(Math.min(STOPS.length - 1, Math.max(0, stop + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))
           }
           style={styles.hit}>
-          <View style={[styles.track, { backgroundColor: p.raised }]}>
+          <View style={[styles.track, well]}>
             <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: p.text }, fill]} />
           </View>
           {STOPS.map((m, i) => (
             <View key={m} style={[styles.stop, { left: i * step + KNOB / 2 - 3, backgroundColor: i < stop ? p.bg : p.muted }]} />
           ))}
-          <Animated.View style={[styles.knob, { backgroundColor: p.text, borderColor: p.bg }, knob]} />
+          <Animated.View style={[styles.knob, stock(dark ? '#F5F5F2' : '#FFFFFF', 'high'), knob]}>
+            <View style={styles.grip} />
+          </Animated.View>
         </View>
       </GestureDetector>
     </View>
@@ -106,5 +111,15 @@ const styles = StyleSheet.create({
   hit: { height: 48, justifyContent: 'center' },
   track: { height: 14, borderRadius: 7, overflow: 'hidden' },
   stop: { position: 'absolute', top: 21, width: 6, height: 6, borderRadius: 3 },
-  knob: { position: 'absolute', left: 0, top: 6, width: KNOB, height: KNOB, borderRadius: KNOB / 2, borderWidth: 4 },
+  knob: {
+    position: 'absolute',
+    left: 0,
+    top: 6,
+    width: KNOB,
+    height: KNOB,
+    borderRadius: KNOB / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  grip: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#FF5B1F' },
 });

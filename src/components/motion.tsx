@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   FadeInDown,
@@ -27,6 +27,59 @@ export function Enter({ index = 0, style, children }: { index?: number; style?: 
       style={style}>
       {children}
     </Animated.View>
+  );
+}
+
+/** How far a key travels, which is also how thick it looks. */
+export const TRAVEL = 4;
+
+/** A key with a side to it: it stands on the page and goes down under the finger. */
+export function Key({
+  children,
+  style,
+  containerStyle,
+  edge,
+  shadow = true,
+  onPress,
+  ...rest
+}: Omit<PressableProps, 'children' | 'style'> & {
+  children: ReactNode;
+  /** The top of the key. */
+  style?: StyleProp<ViewStyle>;
+  containerStyle?: StyleProp<ViewStyle>;
+  /** Colour of its side. */
+  edge: string;
+  shadow?: boolean;
+}) {
+  const down = useSharedValue(0);
+  const face = useAnimatedStyle(() => ({ transform: [{ translateY: down.get() * (TRAVEL - 1) }] }));
+  const { borderRadius } = StyleSheet.flatten(style) ?? {};
+  return (
+    <Pressable
+      {...rest}
+      style={[{ paddingBottom: TRAVEL }, containerStyle]}
+      onPressIn={() => {
+        haptic.tap();
+        down.set(withTiming(1, { duration: 60 }));
+      }}
+      onPressOut={() => down.set(withSpring(0, { damping: 14, stiffness: 420, mass: 0.6 }))}
+      onPress={(e) => {
+        if (Date.now() - lastDrag > 250) onPress?.(e);
+      }}>
+      <View
+        style={{
+          position: 'absolute',
+          top: TRAVEL * 2,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          borderRadius,
+          backgroundColor: edge,
+          boxShadow: shadow ? '0 1px 2px rgba(10, 10, 20, 0.3), 0 8px 14px -6px rgba(10, 10, 20, 0.32)' : undefined,
+        }}
+      />
+      <Animated.View style={[style, face]}>{children}</Animated.View>
+    </Pressable>
   );
 }
 

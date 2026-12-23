@@ -36,8 +36,7 @@ function Steps({ title, steps }: { title: string; steps: Step[] }) {
                   <Button
                     title={s.action}
                     onPress={() => router.push(s.href!)}
-                    style={{ alignSelf: 'flex-start' }}
-                    containerStyle={{ marginTop: space.md }}
+                    containerStyle={{ marginTop: space.md, alignSelf: 'flex-start' }}
                   />
                 ) : null}
               </View>

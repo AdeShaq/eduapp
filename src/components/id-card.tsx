@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { BRAND, font, radius, space } from '@/theme';
 
 import { Logo } from './logo';
+import { Sheen, stock } from './material';
 import { T } from './ui';
 
 /** Your account as a card you can tilt with a finger, after React Bits' TiltedCard. */
@@ -31,7 +32,8 @@ export function IdCard({ name, role, department, email }: { name: string; role: 
   }));
   return (
     <GestureDetector gesture={pan} touchAction="pan-y">
-      <Animated.View style={[styles.card, style]}>
+      <Animated.View style={[styles.card, stock(BRAND, 'high'), style]}>
+        <Sheen shift={x} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <Logo size={34} />
           <T variant="heading" color="#FFFFFF">
@@ -63,6 +65,6 @@ const styles = StyleSheet.create({
     padding: space.xl,
     gap: space.xxl,
     justifyContent: 'space-between',
-    backgroundColor: BRAND,
+    overflow: 'hidden',
   },
 });

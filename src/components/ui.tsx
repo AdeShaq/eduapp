@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Children, Fragment, isValidElement, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { Children, createContext, Fragment, isValidElement, use, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -19,9 +19,10 @@ import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withSpr
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { haptic } from '@/lib/haptics';
-import { cover, font, radius, space, usePalette } from '@/theme';
+import { cover, font, radius, space, useDark, usePalette } from '@/theme';
 
-import { Enter, Press, SPRING } from './motion';
+import { gradient, stock, useSheet, useWell } from './material';
+import { Enter, Key, SPRING } from './motion';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 export { Ionicons };
@@ -69,6 +70,9 @@ export const text = StyleSheet.create({
   figure: { fontFamily: font.display, fontSize: 30, lineHeight: 32 },
 });
 
+/** Room to leave at the bottom of a page for the floating tab bar. */
+export const DockSpace = createContext(0);
+
 /** Scrollable page whose sections rise in one after another, with optional pull-to-refresh. */
 export function Screen({
   children,
@@ -82,10 +86,11 @@ export function Screen({
   edges?: ('top' | 'bottom')[];
 }) {
   const p = usePalette();
+  const dock = use(DockSpace);
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: p.bg }}>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: space.xxxl }}
+        contentContainerStyle={{ paddingBottom: space.xxxl + dock }}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           onRefresh ? (
@@ -94,7 +99,7 @@ export function Screen({
               onRefresh={onRefresh}
               tintColor={p.text}
               colors={[p.text]}
-              progressBackgroundColor={p.bg}
+              progressBackgroundColor={p.surface}
             />
           ) : undefined
         }>
@@ -128,12 +133,13 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[{ gap: space.lg }, style]}>{children}</View>;
 }
 
-/** Rows under one ink rule, like a printed timetable. */
+/** Rows on one sheet of paper. */
 export function List({ children }: { children: ReactNode }) {
   const p = usePalette();
+  const sheet = useSheet();
   const items = Children.toArray(children).filter(Boolean);
   return (
-    <View style={{ borderTopWidth: 2, borderColor: p.text }}>
+    <View style={[styles.sheet, sheet]}>
       {items.map((child, i) => (
         <Fragment key={i}>
           {i > 0 ? <View style={[styles.divider, { backgroundColor: p.line }]} /> : null}
@@ -192,7 +198,7 @@ export function ListRow({
         haptic.tap();
         onPress();
       }}
-      style={({ pressed }) => pressed && Platform.OS !== 'android' && { backgroundColor: p.raised }}>
+      style={({ pressed }) => [styles.bleed, pressed && Platform.OS !== 'android' && { backgroundColor: p.raised }]}>
       {content}
     </Pressable>
   );
@@ -203,7 +209,7 @@ export function CourseTag({ code, color, off }: { code?: string; color?: string 
   const p = usePalette();
   const c = off ? { bg: p.raised, ink: p.text2 } : cover(color);
   return (
-    <View style={[styles.tag, { backgroundColor: c.bg }]}>
+    <View style={[styles.tag, off ? { backgroundColor: c.bg } : [stock(c.bg), styles.tagEdge]]}>
       <Text numberOfLines={1} style={{ fontFamily: font.display, fontSize: 17, lineHeight: 20, color: c.ink }}>
         {code || '–'}
       </Text>
@@ -222,7 +228,7 @@ export function Skeleton({ rows = 3, height = 72 }: { rows?: number; height?: nu
   return (
     <Animated.View accessibilityLabel="Loading" entering={FadeIn.delay(150)} style={{ gap: space.sm }}>
       {Array.from({ length: rows }, (_, i) => (
-        <Animated.View key={i} style={[{ height, borderRadius: radius.lg, backgroundColor: p.raised }, style]} />
+        <Animated.View key={i} style={[{ height, borderRadius: radius.lg, backgroundColor: p.surface }, style]} />
       ))}
     </Animated.View>
   );
@@ -248,32 +254,62 @@ export function Button({
   containerStyle?: StyleProp<ViewStyle>;
 }) {
   const p = usePalette();
-  const bg = { primary: p.primary, secondary: p.raised, danger: p.raised, ghost: 'transparent', inverse: '#FFFFFF' }[kind];
-  const fg = { primary: p.onPrimary, secondary: p.text, danger: p.danger, ghost: p.text, inverse: '#121212' }[kind];
+  const dark = useDark();
   const off = disabled || loading;
+  const plain = dark ? ['#323233', '#141415'] : ['#FFFFFF', '#C9C9C4'];
+  const [bg, edge] = {
+    primary: dark ? ['#F5F5F2', '#9B9B96'] : ['#262625', '#000000'],
+    secondary: plain,
+    danger: plain,
+    ghost: ['transparent', 'transparent'],
+    inverse: ['#FFFFFF', '#AEB9F2'],
+  }[kind];
+  const fg = { primary: p.onPrimary, secondary: p.text, danger: p.danger, ghost: p.text, inverse: '#121212' }[kind];
+  const label = loading ? (
+    <ActivityIndicator color={fg} />
+  ) : (
+    <>
+      {icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
+      <Text style={[text.label, { color: fg }, kind === 'ghost' && { textDecorationLine: 'underline' }]}>{title}</Text>
+    </>
+  );
+  const flat = kind === 'ghost';
   return (
-    <Press
+    <Key
       accessibilityRole="button"
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       onPress={onPress}
       disabled={off}
-      containerStyle={containerStyle}
+      edge={edge}
+      shadow={!flat}
+      containerStyle={[off && !loading && { opacity: 0.45 }, containerStyle]}
       style={[
         styles.button,
         { backgroundColor: bg },
-        off && !loading && { opacity: 0.45 },
-        kind === 'ghost' && { minHeight: 40, paddingHorizontal: space.sm },
+        flat ? { minHeight: 40, paddingHorizontal: space.sm } : styles.lit,
+        !flat && gradient('linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.05))'),
         style,
       ]}>
-      {loading ? (
-        <ActivityIndicator color={fg} />
-      ) : (
-        <>
-          {icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
-          <Text style={[text.label, { color: fg }, kind === 'ghost' && { textDecorationLine: 'underline' }]}>{title}</Text>
-        </>
-      )}
-    </Press>
+      {label}
+    </Key>
+  );
+}
+
+/** A round key holding one icon. */
+export function IconKey({ name, label, onPress }: { name: IconName; label: string; onPress: () => void }) {
+  const p = usePalette();
+  const dark = useDark();
+  return (
+    <Key
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      onPress={onPress}
+      edge={dark ? '#141415' : '#C9C9C4'}
+      containerStyle={{ alignSelf: 'flex-start' }}
+      style={[styles.round, styles.lit, { backgroundColor: dark ? '#323233' : '#FFFFFF' }]}>
+      <Icon name={name} size={20} color={p.text} />
+    </Key>
   );
 }
 
@@ -294,6 +330,7 @@ export function Field({
   ...input
 }: TextInputProps & { label: string; hint?: string; error?: string | null; mono?: boolean }) {
   const p = usePalette();
+  const well = useWell();
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
@@ -312,7 +349,8 @@ export function Field({
         }}
         style={[
           styles.input,
-          { backgroundColor: p.raised, borderColor: error ? p.danger : focused ? p.text : p.raised, color: p.text },
+          well,
+          { borderColor: error ? p.danger : focused ? p.text : 'transparent', color: p.text },
           mono && { fontFamily: font.displayMedium, fontSize: 21, letterSpacing: 0.5 },
           input.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: space.md },
           input.style,
@@ -331,7 +369,7 @@ export function Field({
   );
 }
 
-/** Options set as words over a rule, with the heavy part of the rule sliding to the chosen one. */
+/** A key sliding in a groove from one option to the next. */
 export function Segmented<V extends string | number>({
   options,
   value,
@@ -342,8 +380,10 @@ export function Segmented<V extends string | number>({
   onChange: (v: V) => void;
 }) {
   const p = usePalette();
+  const well = useWell();
+  const sheet = useSheet();
   const [width, setWidth] = useState(0);
-  const each = width / options.length;
+  const each = (width - 8) / options.length;
   const index = Math.max(
     0,
     options.findIndex((o) => o.value === value),
@@ -352,11 +392,10 @@ export function Segmented<V extends string | number>({
   useEffect(() => {
     x.set(withSpring(index, SPRING));
   }, [index, x]);
-  const bar = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * each }] }));
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * each }] }));
   return (
-    <View
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: p.line }}>
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[styles.track, well]}>
+      {width ? <Animated.View style={[styles.thumb, sheet, { width: each }, thumb]} /> : null}
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -369,13 +408,12 @@ export function Segmented<V extends string | number>({
               onChange(o.value);
             }}
             style={styles.segment}>
-            <Text numberOfLines={1} style={[text.heading, { fontSize: 21, color: on ? p.text : p.muted }]}>
+            <Text numberOfLines={1} style={[text.heading, { fontSize: 21, color: on ? p.text : p.text2 }]}>
               {o.label}
             </Text>
           </Pressable>
         );
       })}
-      {width ? <Animated.View style={[styles.segmentBar, { width: each, backgroundColor: p.text }, bar]} /> : null}
     </View>
   );
 }
@@ -416,11 +454,11 @@ export function Section({ title, action, children }: { title: string; action?: R
   );
 }
 
-/** Nothing here yet, said plainly, with what fills it. */
+/** An empty place, pressed into the page where something will lie. */
 export function Empty({ title, body }: { title: string; body?: string }) {
-  const p = usePalette();
+  const well = useWell();
   return (
-    <View style={[styles.empty, { borderColor: p.text }]}>
+    <View style={[styles.empty, well]}>
       <T variant="label">{title}</T>
       {body ? <T tone="secondary">{body}</T> : null}
     </View>
@@ -430,9 +468,9 @@ export function Empty({ title, body }: { title: string; body?: string }) {
 /** A message that needs reading now, in solid colour. */
 export function Banner({ tone = 'warn', children }: { tone?: 'warn' | 'danger' | 'plain'; children: ReactNode }) {
   const p = usePalette();
-  const [bg, fg] = { warn: ['#FFC21A', '#121212'], danger: ['#C2182B', '#FFFFFF'], plain: [p.raised, p.text] }[tone];
+  const [bg, fg] = { warn: ['#FFC21A', '#121212'], danger: ['#C2182B', '#FFFFFF'], plain: [p.surface, p.text] }[tone];
   return (
-    <View style={[styles.banner, { backgroundColor: bg }]} accessibilityLiveRegion="polite">
+    <View style={[styles.banner, stock(bg)]} accessibilityLiveRegion="polite">
       <T color={fg} style={{ fontFamily: font.medium }}>
         {children}
       </T>
@@ -468,9 +506,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: font.regular,
   },
-  segment: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  segmentBar: { position: 'absolute', left: 0, bottom: -1, height: 3 },
+  segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  track: { flexDirection: 'row', padding: 4, borderRadius: radius.lg },
+  thumb: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: radius.lg - 4 },
+  lit: { boxShadow: 'inset 0 1.5px 0 rgba(255, 255, 255, 0.24)' },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   sectionHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md },
-  empty: { borderTopWidth: 2, paddingTop: 14, gap: 2 },
+  empty: { borderRadius: radius.lg, padding: space.lg, gap: 2 },
+  sheet: { borderRadius: radius.lg, paddingHorizontal: space.lg, overflow: 'hidden' },
+  bleed: { marginHorizontal: -space.lg, paddingHorizontal: space.lg },
+  tagEdge: { boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.17), 0 1px 2px rgba(10, 10, 20, 0.25)' },
   banner: { padding: space.lg, borderRadius: radius.md },
 });

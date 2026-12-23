@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '@/lib/haptics';
 import { radius, space, usePalette } from '@/theme';
 
+import { stock } from './material';
 import { EASE } from './motion';
 import { Icon, T } from './ui';
 
@@ -56,8 +57,8 @@ export function ToastHost() {
             maxWidth: 480,
             paddingVertical: space.md,
             paddingHorizontal: space.lg,
-            borderRadius: radius.md,
-            backgroundColor: p.text,
+            borderRadius: radius.lg,
+            ...stock(p.text, 'high'),
           }}>
           <Icon
             name={current.tone === 'good' ? 'checkmark-circle' : 'alert-circle'}

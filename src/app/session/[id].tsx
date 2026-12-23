@@ -1,15 +1,16 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { ClassCard, movedFrom } from '@/components/class-card';
+import { ExpandScreen, useOrigin } from '@/components/expand';
 import { LiveDot } from '@/components/motion';
 import { Roll } from '@/components/roll';
 import { Stamp } from '@/components/stamp';
 import { toast } from '@/components/toast';
 import { useSubmit } from '@/components/forms';
-import { Banner, BigCode, Button, Empty, Field, List, ListRow, Row, Screen, Section, Segmented, T, text } from '@/components/ui';
+import { Banner, BigCode, Button, Empty, Field, List, ListRow, Row, Section, Segmented, Skeleton, T, text } from '@/components/ui';
 import { useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import { useNow } from '@/lib/useNow';
@@ -31,46 +32,54 @@ export default function SessionScreen() {
   const { id, scope } = useLocalSearchParams<{ id: string; scope?: string }>();
   const me = useMe();
   const session = useCachedQuery(`session-${id}`, () => getSession(id));
-  const s = session.data;
+  const origin = useOrigin();
+  const s = session.data ?? (origin?.data as ClassSession | undefined);
   const manage = !!s && (s.course?.lecturer_id === me.id || me.role === 'admin');
   const now = useNow(10_000);
   const student = me.role === 'student';
   const mine = useCachedQuery(student ? `my-attendance-${id}` : null, () => myAttendance(id, me.id));
 
   if (!s) {
-    return <Screen edges={[]}>{session.error ? <Banner tone="danger">{session.error}</Banner> : null}</Screen>;
+    return (
+      <ExpandScreen origin={null} fallback="/">
+        {session.error ? <Banner tone="danger">{session.error}</Banner> : <Skeleton />}
+      </ExpandScreen>
+    );
   }
 
   const cancelled = s.status === 'cancelled';
   const live = now >= new Date(s.starts_at).getTime() - 15 * 60e3 && now <= new Date(s.ends_at).getTime();
 
   return (
-    <>
-      <Stack.Screen options={{ title: s.course?.code ?? 'Class' }} />
-      <Screen edges={['bottom']} refreshing={session.refreshing} onRefresh={session.refresh}>
-        <View style={{ gap: space.md }}>
-          <ClassCard
-            s={s}
-            now={now}
-            still
-            stamp={mine.data ? <Stamp label="Present" detail={time(mine.data.checked_in_at)} color={cover(s.course?.color).ink} /> : null}
-          />
-          {movedFrom(s) ? <T tone="secondary">{movedFrom(s)}</T> : null}
-          {s.note ? <Banner tone={cancelled ? 'danger' : 'warn'}>{s.note}</Banner> : null}
-          {student && !cancelled && live && mine.data === null ? (
-            <Button title="Check in to this class" onPress={() => router.push('/check-in')} />
-          ) : null}
-          <Button title="Open course" kind="secondary" onPress={() => router.push(`/course/${s.course_id}`)} />
-        </View>
-
-        {manage ? (
-          <>
-            {!cancelled ? <AttendancePanel session={s} /> : null}
-            <EditPanel session={s} initialScope={scope === 'series' && s.series_id ? 'series' : 'one'} />
-          </>
+    <ExpandScreen
+      origin={origin}
+      fallback="/"
+      refreshing={session.refreshing}
+      onRefresh={session.refresh}
+      hero={
+        <ClassCard
+          s={s}
+          now={now}
+          still
+          stamp={mine.data ? <Stamp label="Present" detail={time(mine.data.checked_in_at)} color={cover(s.course?.color).ink} /> : null}
+        />
+      }>
+      <View style={{ gap: space.md }}>
+        {movedFrom(s) ? <T tone="secondary">{movedFrom(s)}</T> : null}
+        {s.note ? <Banner tone={cancelled ? 'danger' : 'warn'}>{s.note}</Banner> : null}
+        {student && !cancelled && live && mine.data === null ? (
+          <Button title="Check in to this class" onPress={() => router.push('/check-in')} />
         ) : null}
-      </Screen>
-    </>
+        <Button title="Open course" kind="secondary" onPress={() => router.push(`/course/${s.course_id}`)} />
+      </View>
+
+      {manage ? (
+        <View style={{ gap: 36 }}>
+          {!cancelled ? <AttendancePanel session={s} /> : null}
+          <EditPanel session={s} initialScope={scope === 'series' && s.series_id ? 'series' : 'one'} />
+        </View>
+      ) : null}
+    </ExpandScreen>
   );
 }
 

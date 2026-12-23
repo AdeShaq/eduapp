@@ -63,7 +63,7 @@ export default function Today() {
       {deck.length ? (
         <View style={{ gap: space.lg }}>
           {/* A class that starts or ends reshuffles the day, so the deck starts again from the top. */}
-          <ClassDeck key={deck.map((d) => d.id).join()} sessions={deck} onOpen={(i) => router.push(`/session/${deck[i].id}`)} />
+          <ClassDeck key={deck.map((d) => d.id).join()} sessions={deck} hrefOf={(i) => `/session/${deck[i].id}`} />
           {me.role === 'student' && new Date(deck[0].starts_at).getTime() - now < 15 * 60e3 ? (
             <Button title={`Check in to ${deck[0].course?.code ?? 'class'}`} onPress={() => router.push('/check-in')} />
           ) : null}

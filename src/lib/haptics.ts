@@ -1,15 +1,31 @@
-import * as Haptics from 'expo-haptics';
-import { Platform } from 'react-native';
+import { Platform, TurboModuleRegistry } from 'react-native';
 
-// Every call is fire-and-forget: a phone without a vibration motor, or a build
-// made before haptics were added, must never see an error from a tap.
-const run = (fn: () => Promise<void>) => {
-  if (Platform.OS !== 'web') fn().catch(() => {});
+type Presets = typeof import('react-native-pulsar').Presets;
+
+// Pulsar throws as soon as it is imported where its native half is missing: in a
+// browser, or in a build made before it was added. Those simply don't vibrate.
+let presets: Presets | null = null;
+if (Platform.OS !== 'web' && TurboModuleRegistry.get('RNPulsar')) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  presets = (require('react-native-pulsar') as { Presets: Presets }).Presets;
+}
+
+const play = (pick: (p: Presets) => () => void) => () => {
+  if (presets) pick(presets)();
 };
 
+/** Each kind of thing in the app has its own feel, so the hand learns them apart. */
 export const haptic = {
-  tap: () => run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
-  select: () => run(() => Haptics.selectionAsync()),
-  success: () => run(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
-  error: () => run(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)),
+  /** A button going down. */
+  tap: play((p) => p.System.impactLight),
+  /** Moving between choices: tabs, days, slider stops. */
+  select: play((p) => p.System.selection),
+  /** A card leaving the deck. */
+  flick: play((p) => p.flick),
+  /** A card or sheet coming to rest. */
+  settle: play((p) => p.System.impactSoft),
+  /** A rubber stamp landing. */
+  stamp: play((p) => p.stamp),
+  success: play((p) => p.System.notificationSuccess),
+  error: play((p) => p.System.notificationError),
 };
