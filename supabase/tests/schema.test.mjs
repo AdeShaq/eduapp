@@ -13,6 +13,7 @@ const read = (name) => readFileSync(new URL(`../migrations/${name}`, import.meta
 const migration = read('20261219000001_init.sql');
 const lockdown = read('20261219000003_lock_down_functions.sql');
 const messages = read('20261222000004_class_change_messages.sql');
+const codeLimits = read('20261223000005_code_attempt_limits.sql');
 
 const AUTH_STUB = `
   create role anon nologin;
@@ -67,6 +68,7 @@ before(async () => {
   await db.exec(GRANTS);
   await db.exec(lockdown);
   await db.exec(messages);
+  await db.exec(codeLimits);
 
   ids.admin = await signUp('admin@uni.edu', { full_name: 'Ada Admin' });
   await db.query(`update profiles set role = 'admin' where id = $1`, [ids.admin]);
@@ -297,7 +299,20 @@ describe('attendance', () => {
       `insert into attendance_windows (session_id, opens_at, closes_at) values ($1, now() - interval '1 hour', now() - interval '50 minutes') returning code`,
       [ids.firstSession],
     );
-    await assert.rejects(as(ids.student, 'select check_in($1)', [w.rows[0].code]), /expired/);
+    const r = await as(ids.student, 'select (check_in($1)).id as id', [w.rows[0].code]);
+    assert.equal(r.rows[0].id, null);
+  });
+
+  test('guessing codes is limited to 10 wrong tries in 10 minutes', async () => {
+    for (let i = 0; i < 10; i++) {
+      const r = await as(ids.outsider, 'select (join_course($1)).id as id', [`ZZZ${i}`]);
+      assert.equal(r.rows[0].id, null);
+    }
+    await assert.rejects(as(ids.outsider, 'select join_course($1)', [ids.joinCode]), /Too many wrong codes/);
+    // Attempts are private, and other users are unaffected.
+    const peek = await as(ids.student, 'select * from code_attempts').catch((e) => e);
+    assert.match(String(peek.message ?? peek), /permission denied/);
+    await as(ids.student, 'select join_course($1)', [ids.joinCode]);
   });
 
   test('students cannot read attendance codes', async () => {

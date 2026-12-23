@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import { Banner, Button, Field, Label, Screen, Segmented, T } from '@/components/ui';
 import { goBack } from '@/lib/nav';
+import { authErrorMessage } from '@/lib/sign-in-guard';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { space } from '@/theme';
 
@@ -29,7 +30,7 @@ export default function SignUp() {
       options: { data: { full_name: fullName.trim(), role, department: department.trim() || null } },
     });
     setBusy(false);
-    if (error) setError(errorMessage(error));
+    if (error) setError(authErrorMessage(error) ?? errorMessage(error));
     else if (!data.session) setDone(true); // email confirmation is on
   }
 

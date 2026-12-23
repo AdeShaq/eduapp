@@ -173,7 +173,12 @@ export const createCourse = (input: { code: string; title: string; semester: str
       .single(),
   );
 
-export const joinCourse = (code: string) => write<Course>(supabase.rpc('join_course', { p_code: code }).single());
+// A wrong code comes back empty (the server records it and limits guessing), so say so plainly.
+export const joinCourse = async (code: string) => {
+  const c = await write<Course | null>(supabase.rpc('join_course', { p_code: code }));
+  if (!c?.id) throw new Error('No course found for that code. Check it with your lecturer.');
+  return c;
+};
 
 export const leaveCourse = (courseId: string, userId: string) =>
   write(supabase.from('enrolments').delete().eq('course_id', courseId).eq('student_id', userId));
@@ -266,7 +271,11 @@ export const openAttendance = (sessionId: string, minutes: number) =>
 export const closeAttendance = (windowId: string) =>
   write(supabase.from('attendance_windows').update({ closes_at: new Date().toISOString() }).eq('id', windowId));
 
-export const checkIn = (code: string) => write<ClassSession>(supabase.rpc('check_in', { p_code: code }).single());
+export const checkIn = async (code: string) => {
+  const s = await write<ClassSession | null>(supabase.rpc('check_in', { p_code: code }));
+  if (!s?.id) throw new Error('That code is wrong or has expired.');
+  return s;
+};
 
 export const markRead = (id: string) =>
   write(supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id));
