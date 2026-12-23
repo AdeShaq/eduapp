@@ -6,7 +6,6 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withDelay,
   withRepeat,
   withSpring,
   withTiming,
@@ -21,11 +20,21 @@ export const SPRING = { damping: 20, stiffness: 260, mass: 0.8 };
 /** Fades and rises into place. `index` staggers siblings; later ones share the last delay. */
 export function Enter({ index = 0, style, children }: { index?: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   return (
-    <Animated.View entering={FadeInDown.duration(420).delay(Math.min(index, 6) * 55).easing(EASE)} style={style}>
+    <Animated.View
+      entering={FadeInDown.duration(420)
+        .delay(Math.min(index, 6) * 55)
+        .easing(EASE)}
+      style={style}>
       {children}
     </Animated.View>
   );
 }
+
+let lastDrag = 0;
+/** Called by anything draggable, so the finger lifting at the end of a drag isn't also a tap. */
+export const dragging = () => {
+  lastDrag = Date.now();
+};
 
 /** A pressable that gives under the finger and ticks when tapped. */
 export function Press({
@@ -34,6 +43,8 @@ export function Press({
   containerStyle,
   scaleTo = 0.97,
   onPress,
+  onPressIn,
+  onPressOut,
   ...rest
 }: Omit<PressableProps, 'children' | 'style'> & {
   children: ReactNode;
@@ -48,9 +59,16 @@ export function Press({
     <Pressable
       {...rest}
       style={containerStyle}
-      onPressIn={() => scale.set(withSpring(scaleTo, SPRING))}
-      onPressOut={() => scale.set(withSpring(1, SPRING))}
+      onPressIn={(e) => {
+        scale.set(withSpring(scaleTo, SPRING));
+        onPressIn?.(e);
+      }}
+      onPressOut={(e) => {
+        scale.set(withSpring(1, SPRING));
+        onPressOut?.(e);
+      }}
       onPress={(e) => {
+        if (Date.now() - lastDrag < 250) return;
         haptic.tap();
         onPress?.(e);
       }}>
@@ -72,20 +90,6 @@ export function LiveDot({ color, size = 8 }: { color: string; size?: number }) {
     <View style={{ width: size, height: size }}>
       {reduced ? null : <Animated.View style={[dot, { position: 'absolute' }, ring]} />}
       <View style={dot} />
-    </View>
-  );
-}
-
-/** A bar that eases to `value` (0 to 1). */
-export function Progress({ value, color, track, height = 6 }: { value: number; color: string; track: string; height?: number }) {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.set(withDelay(250, withTiming(Math.min(1, Math.max(0, value)), { duration: 900, easing: EASE })));
-  }, [t, value]);
-  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: `${(t.get() - 1) * 100}%` }] }));
-  return (
-    <View style={{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }}>
-      <Animated.View style={[{ height, borderRadius: height / 2, backgroundColor: color }, fill]} />
     </View>
   );
 }

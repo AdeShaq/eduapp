@@ -40,7 +40,9 @@ export function ToastHost() {
   }, [current]);
 
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + space.sm, left: space.lg, right: space.lg, alignItems: 'center' }}>
+    <View
+      pointerEvents="none"
+      style={{ position: 'absolute', top: insets.top + space.sm, left: space.lg, right: space.lg, alignItems: 'center' }}>
       {current ? (
         <Animated.View
           key={current.id}
@@ -54,10 +56,14 @@ export function ToastHost() {
             maxWidth: 480,
             paddingVertical: space.md,
             paddingHorizontal: space.lg,
-            borderRadius: radius.lg,
+            borderRadius: radius.md,
             backgroundColor: p.text,
           }}>
-          <Icon name={current.tone === 'good' ? 'checkmark-circle' : 'alert-circle'} size={20} color={current.tone === 'good' ? '#4FD1A5' : p.now} />
+          <Icon
+            name={current.tone === 'good' ? 'checkmark-circle' : 'alert-circle'}
+            size={20}
+            color={current.tone === 'good' ? '#4FD1A5' : p.now}
+          />
           <T variant="label" color={p.bg} style={{ flexShrink: 1 }}>
             {current.text}
           </T>

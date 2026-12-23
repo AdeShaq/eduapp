@@ -9,7 +9,7 @@ import { font, usePalette } from '@/theme';
 import { SPRING } from './motion';
 import { Ionicons, type IconName } from './ui';
 
-const PILL = 60;
+const BAR = 28;
 
 const ICONS: Record<string, [off: IconName, on: IconName]> = {
   index: ['today-outline', 'today'],
@@ -27,12 +27,12 @@ function TabIcon({ name, on, color }: { name: string; on: boolean; color: string
   const style = useAnimatedStyle(() => ({ transform: [{ scale: 1 + s.get() * 0.1 }, { translateY: -s.get() }] }));
   return (
     <Animated.View style={style}>
-      <Ionicons name={ICONS[name]?.[on ? 1 : 0] ?? 'ellipse-outline'} size={22} color={color} />
+      <Ionicons name={ICONS[name]?.[on ? 1 : 0] ?? 'ellipse-outline'} size={24} color={color} />
     </Animated.View>
   );
 }
 
-/** Bottom tabs with a pill that slides to the selected one. */
+/** Bottom tabs with a bar that slides to the selected one. */
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const p = usePalette();
   const [width, setWidth] = useState(0);
@@ -41,18 +41,18 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   useEffect(() => {
     x.set(withSpring(state.index, SPRING));
   }, [state.index, x]);
-  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * each + (each - PILL) / 2 }] }));
+  const bar = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * each + (each - BAR) / 2 }] }));
 
   return (
     <View
       accessibilityRole="tablist"
-      style={[styles.bar, { backgroundColor: p.surface, borderTopColor: p.line, paddingBottom: Math.max(insets.bottom, 6) }]}>
+      style={[styles.bar, { backgroundColor: p.bg, borderTopColor: p.line, paddingBottom: Math.max(insets.bottom, 6) }]}>
       <View style={styles.row} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {width ? <Animated.View style={[styles.pill, { backgroundColor: p.accentSoft }, pill]} /> : null}
+        {width ? <Animated.View style={[styles.slide, { backgroundColor: p.text }, bar]} /> : null}
         {state.routes.map((route, i) => {
           const on = i === state.index;
           const { title, tabBarBadge } = descriptors[route.key].options;
-          const color = on ? p.accent : p.muted;
+          const color = on ? p.text : p.muted;
           return (
             <Pressable
               key={route.key}
@@ -69,7 +69,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
               <View style={styles.icon}>
                 <TabIcon name={route.name} on={on} color={color} />
                 {tabBarBadge ? (
-                  <View style={[styles.badge, { backgroundColor: p.now, borderColor: p.surface }]}>
+                  <View style={[styles.badge, { backgroundColor: p.now, borderColor: p.bg }]}>
                     <Text allowFontScaling={false} style={styles.badgeText}>
                       {tabBarBadge}
                     </Text>
@@ -90,10 +90,21 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
 const styles = StyleSheet.create({
   bar: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
   row: { flexDirection: 'row', width: '100%', maxWidth: 560, alignSelf: 'center' },
-  pill: { position: 'absolute', left: 0, top: 0, width: PILL, height: 32, borderRadius: 16 },
+  slide: { position: 'absolute', left: 0, top: -8, width: BAR, height: 4, borderBottomLeftRadius: 4, borderBottomRightRadius: 4 },
   tab: { flex: 1, alignItems: 'center', gap: 3 },
-  icon: { width: PILL, height: 32, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 11, lineHeight: 16 },
-  badge: { position: 'absolute', top: -1, right: 8, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 2, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontFamily: font.semibold, fontSize: 10, lineHeight: 13, color: '#14162B' },
+  icon: { width: 60, height: 30, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 12, lineHeight: 16 },
+  badge: {
+    position: 'absolute',
+    top: -1,
+    right: 8,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    paddingHorizontal: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontFamily: font.semibold, fontSize: 10, lineHeight: 13, color: '#121212' },
 });

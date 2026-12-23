@@ -8,7 +8,7 @@ import { Logo } from '@/components/logo';
 import { Enter } from '@/components/motion';
 import { Banner, Button, Field, T } from '@/components/ui';
 import { errorMessage, supabase } from '@/lib/supabase';
-import { BRAND, font, radius, space, usePalette } from '@/theme';
+import { BRAND, font, space, usePalette } from '@/theme';
 
 export default function SignIn() {
   const p = usePalette();
@@ -49,10 +49,10 @@ export default function SignIn() {
           <View style={styles.column}>
             <Logo size={64} />
             <Enter index={2} style={{ gap: 4 }}>
-              <T variant="title" color="#FFFFFF" style={{ fontSize: 40, lineHeight: 46 }}>
+              <T variant="title" color="#FFFFFF" style={{ fontSize: 72, lineHeight: 72 }}>
                 EduAPP
               </T>
-              <T color="rgba(255, 255, 255, 0.88)" style={{ fontSize: 16, lineHeight: 24 }}>
+              <T color="#FFFFFF" style={{ fontSize: 18, lineHeight: 25 }}>
                 Every class, every change, in your pocket
               </T>
             </Enter>
@@ -61,7 +61,7 @@ export default function SignIn() {
         <Enter index={3} style={[styles.column, styles.form, { paddingBottom: insets.bottom + space.xxl }]}>
           <View style={{ gap: space.lg }}>
             {error ? <Banner tone="danger">{error}</Banner> : null}
-            {notice ? <Banner tone="accent">{notice}</Banner> : null}
+            {notice ? <Banner tone="plain">{notice}</Banner> : null}
             <Field
               label="University email"
               value={email}
@@ -85,7 +85,9 @@ export default function SignIn() {
 
           <View style={{ alignItems: 'center', gap: space.xs }}>
             <T tone="secondary">New here?</T>
-            <Link href="/sign-up" style={{ color: p.accent, fontFamily: font.medium, fontSize: 15, padding: space.sm }}>
+            <Link
+              href="/sign-up"
+              style={{ color: p.text, fontFamily: font.semibold, fontSize: 16, textDecorationLine: 'underline', padding: space.sm }}>
               Create an account
             </Link>
           </View>
@@ -96,7 +98,7 @@ export default function SignIn() {
 }
 
 const styles = StyleSheet.create({
-  top: { backgroundColor: BRAND, paddingBottom: 40, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl },
+  top: { backgroundColor: BRAND, paddingBottom: 40 },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: space.xxl, gap: space.xxl },
   form: { paddingTop: space.xxxl },
 });

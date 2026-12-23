@@ -1,61 +1,52 @@
 import { router, type Href } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import { enrolmentCount, listCourses, listSeries } from '@/lib/data';
 import { font, space, usePalette } from '@/theme';
 
-import { Press, Progress } from './motion';
-import { Card, Icon, T } from './ui';
+import { Button, Icon, List, Section, T } from './ui';
 
-type Step = { title: string; body: string; done: boolean; href?: Href };
+type Step = { title: string; body: string; done: boolean; href?: Href; action: string };
 
 function Steps({ title, steps }: { title: string; steps: Step[] }) {
   const p = usePalette();
-  const done = steps.filter((s) => s.done).length;
   const current = steps.findIndex((s) => !s.done);
   return (
-    <Card style={{ gap: space.lg, padding: space.xl }}>
-      <View style={{ gap: space.md }}>
-        <T variant="heading">{title}</T>
-        <Progress value={done / steps.length} color={p.accent} track={p.raised} />
-      </View>
-      {steps.map((s, i) => {
-        const on = i === current;
-        const row = (
-          <View style={styles.step}>
-            <View style={[styles.mark, { backgroundColor: s.done ? p.positive : on ? p.primary : p.raised }]}>
-              {s.done ? (
-                <Icon name="checkmark" size={16} color={p.surface} />
-              ) : (
-                <T variant="label" color={on ? p.onPrimary : p.muted}>
-                  {i + 1}
+    <Section title={title}>
+      <List>
+        {steps.map((s, i) => {
+          const on = i === current;
+          return (
+            <View key={s.title} style={styles.step}>
+              <Text allowFontScaling={false} style={[styles.number, { color: on ? p.text : p.muted }]}>
+                {i + 1}
+              </Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T variant="label" tone={on ? 'primary' : 'secondary'} style={s.done && { textDecorationLine: 'line-through' }}>
+                  {s.title}
                 </T>
-              )}
+                {s.done ? null : (
+                  <T variant="small" tone="secondary">
+                    {s.body}
+                  </T>
+                )}
+                {on && s.href ? (
+                  <Button
+                    title={s.action}
+                    onPress={() => router.push(s.href!)}
+                    style={{ alignSelf: 'flex-start' }}
+                    containerStyle={{ marginTop: space.md }}
+                  />
+                ) : null}
+              </View>
+              {s.done ? <Icon name="checkmark" size={24} color={p.positive} /> : null}
             </View>
-            <View style={{ flex: 1 }}>
-              <T variant="label" tone={s.done ? 'muted' : 'primary'} style={{ fontFamily: font.semibold }}>
-                {s.title}
-              </T>
-              {s.done ? null : (
-                <T variant="small" tone="secondary">
-                  {s.body}
-                </T>
-              )}
-            </View>
-            {on && s.href ? <Icon name="arrow-forward" size={20} color={p.accent} /> : null}
-          </View>
-        );
-        return on && s.href ? (
-          <Press key={s.title} accessibilityRole="button" onPress={() => router.push(s.href!)}>
-            {row}
-          </Press>
-        ) : (
-          <View key={s.title}>{row}</View>
-        );
-      })}
-    </Card>
+          );
+        })}
+      </List>
+    </Section>
   );
 }
 
@@ -64,9 +55,15 @@ function StudentStart() {
     <Steps
       title="Get your timetable"
       steps={[
-        { title: 'Join your first course', body: 'Ask your lecturer for the 6-character course code', done: false, href: '/courses' },
-        { title: 'See your week', body: 'Your classes, deadlines and exams fill in by themselves', done: false },
-        { title: 'Check in at class', body: 'Scan the code on your lecturer’s screen', done: false },
+        {
+          title: 'Join your first course',
+          body: 'Ask your lecturer for the 6-character course code',
+          done: false,
+          href: '/courses',
+          action: 'Enter a code',
+        },
+        { title: 'See your week', body: 'Your classes, deadlines and exams fill in by themselves', done: false, action: '' },
+        { title: 'Check in at class', body: 'Scan the code on your lecturer’s screen', done: false, action: '' },
       ]}
     />
   );
@@ -82,18 +79,26 @@ function TeacherStart({ courseId }: { courseId?: string }) {
     <Steps
       title="Set up your first course"
       steps={[
-        { title: 'Create a course', body: 'Its code, title and a colour', done: !!courseId, href: '/course/new' },
+        {
+          title: 'Create a course',
+          body: 'Its code, title and a colour',
+          done: !!courseId,
+          href: '/course/new',
+          action: 'Create a course',
+        },
         {
           title: 'Add its weekly classes',
           body: 'Once per class. The whole semester fills in',
           done: !!series.data?.length,
           href: `/course/${courseId}/add-series` as Href,
+          action: 'Add a class',
         },
         {
           title: 'Share the join code',
           body: 'Students enter it to get your timetable',
           done: !!students.data,
           href: `/course/${courseId}` as Href,
+          action: 'See the code',
         },
       ]}
     />
@@ -112,6 +117,6 @@ export function GetStarted({ teacher }: { teacher: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  step: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 40 },
-  mark: { width: 32, height: 32, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  step: { flexDirection: 'row', gap: space.lg, paddingVertical: 14 },
+  number: { fontFamily: font.display, fontSize: 48, lineHeight: 46, width: 28 },
 });

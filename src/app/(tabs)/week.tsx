@@ -14,7 +14,7 @@ import { haptic } from '@/lib/haptics';
 import { sessionsBetween, upcomingAssignments, upcomingExams } from '@/lib/data';
 import { addDays, isoDate, isSameDay, weekDays, WEEKDAYS } from '@/lib/dates';
 import { useNow } from '@/lib/useNow';
-import { font, radius, solid, space, usePalette } from '@/theme';
+import { cover, font, radius, space, usePalette } from '@/theme';
 
 export default function Week() {
   const me = useMe();
@@ -71,8 +71,8 @@ export default function Week() {
   return (
     <Screen refreshing={sessions.refreshing} onRefresh={sessions.refresh}>
       <Header
-        title="Timetable"
-        sub={view === 'classes' ? `${format(days[0], 'd MMM')} – ${format(days[6], 'd MMM yyyy')}` : 'Upcoming exams'}
+        title={view === 'classes' ? format(selected, 'EEEE') : 'Exams'}
+        sub={view === 'classes' ? format(selected, 'd MMMM yyyy') : `${exams.data?.length ?? 0} coming up`}
       />
       <Segmented
         options={[
@@ -91,7 +91,7 @@ export default function Week() {
             ))}
           </List>
         ) : (
-          <Empty icon="school-outline" title="No exams scheduled" body="Exams your lecturers schedule appear here with venue and seat" />
+          <Empty title="No exams scheduled" body="Exams your lecturers schedule appear here with venue and seat" />
         )
       ) : (
         <>
@@ -102,7 +102,9 @@ export default function Week() {
               </Pressable>
               {!thisWeek ? (
                 <Pressable onPress={() => go(new Date())} hitSlop={8}>
-                  <Text style={[text.small, { color: p.accent, fontFamily: font.medium }]}>Back to this week</Text>
+                  <Text style={[text.small, { color: p.text, fontFamily: font.semibold, textDecorationLine: 'underline' }]}>
+                    Back to this week
+                  </Text>
                 </Pressable>
               ) : (
                 <Text style={[text.small, { color: p.muted, fontFamily: font.medium }]}>This week</Text>
@@ -128,22 +130,16 @@ export default function Week() {
                     <Text style={[text.meta, { color: on ? p.onPrimary : p.muted, fontFamily: font.medium }]}>{WEEKDAYS[i]}</Text>
                     <Text
                       style={{
-                        fontFamily: font.displayBold,
-                        fontSize: 20,
-                        lineHeight: 26,
-                        color: on ? p.onPrimary : today ? p.nowInk : p.text,
+                        fontFamily: font.display,
+                        fontSize: 28,
+                        lineHeight: 30,
+                        color: on ? p.onPrimary : today ? p.now : p.text,
                       }}>
                       {format(d, 'd')}
                     </Text>
                     <View style={styles.ticks}>
                       {Array.from({ length: Math.min(count, 4) }, (_, k) => (
-                        <View
-                          key={k}
-                          style={[
-                            styles.tick,
-                            { backgroundColor: solid(held[k]?.course?.color), borderColor: on ? p.onPrimary : 'transparent' },
-                          ]}
-                        />
+                        <View key={k} style={[styles.tick, { backgroundColor: cover(held[k]?.course?.color).bg }]} />
                       ))}
                     </View>
                   </Pressable>
@@ -157,15 +153,13 @@ export default function Week() {
           <GestureDetector gesture={swipe} touchAction="pan-y">
             <View style={{ minHeight: 320 }}>
               <Animated.View key={isoDate(selected)} entering={(forward ? FadeInRight : FadeInLeft).duration(300).easing(EASE)}>
-                <Section title={format(selected, 'EEEE d MMMM')}>
-                  {dayClasses.length || dayExams.length ? (
-                    <Timeline day={selected} blocks={blocksFrom(dayClasses, dayExams)} now={now} />
-                  ) : sessions.loading ? (
-                    <Skeleton />
-                  ) : (
-                    <Empty icon="cafe-outline" title="Nothing on this day" body="Swipe left or right to see other days" />
-                  )}
-                </Section>
+                {dayClasses.length || dayExams.length ? (
+                  <Timeline day={selected} blocks={blocksFrom(dayClasses, dayExams)} now={now} />
+                ) : sessions.loading ? (
+                  <Skeleton />
+                ) : (
+                  <Empty title="Nothing on this day" body="Swipe left or right to see other days" />
+                )}
               </Animated.View>
             </View>
           </GestureDetector>
@@ -197,6 +191,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     gap: 2,
   },
-  ticks: { flexDirection: 'row', gap: 2, height: 8, alignItems: 'center' },
-  tick: { width: 8, height: 8, borderRadius: 4, borderWidth: 1 },
+  ticks: { flexDirection: 'row', gap: 2, height: 10, alignItems: 'center' },
+  tick: { width: 5, height: 10, borderRadius: 1.5 },
 });

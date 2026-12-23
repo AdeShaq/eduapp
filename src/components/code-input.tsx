@@ -2,14 +2,24 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import { font, radius, space, usePalette } from '@/theme';
+import { font, radius, usePalette } from '@/theme';
 
 import { EASE } from './motion';
 
 const LENGTH = 6;
 
 /** Six boxes for a course or check-in code. One hidden input holds the text, so paste and autofill work. */
-export function CodeInput({ label, value, onChange, onSubmit }: { label: string; value: string; onChange: (v: string) => void; onSubmit: () => void }) {
+export function CodeInput({
+  label,
+  value,
+  onChange,
+  onSubmit,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  onSubmit: () => void;
+}) {
   const p = usePalette();
   const [focused, setFocused] = useState(false);
   return (
@@ -21,10 +31,13 @@ export function CodeInput({ label, value, onChange, onSubmit }: { label: string;
           return (
             <View
               key={i}
-              style={[styles.box, { backgroundColor: char ? p.accentSoft : p.surface, borderColor: active || char ? p.accent : p.line, borderWidth: active ? 2 : 1 }]}>
+              style={[
+                styles.box,
+                { backgroundColor: char ? p.text : p.raised, borderColor: active ? (char ? p.now : p.text) : 'transparent' },
+              ]}>
               {char ? (
                 <Animated.View key={char} entering={ZoomIn.duration(180).easing(EASE)}>
-                  <Text allowFontScaling={false} style={[styles.char, { color: p.accent }]}>
+                  <Text allowFontScaling={false} style={[styles.char, { color: p.bg }]}>
                     {char}
                   </Text>
                 </Animated.View>
@@ -36,7 +49,14 @@ export function CodeInput({ label, value, onChange, onSubmit }: { label: string;
       <TextInput
         accessibilityLabel={label}
         value={value}
-        onChangeText={(t) => onChange(t.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, LENGTH))}
+        onChangeText={(t) =>
+          onChange(
+            t
+              .replace(/[^a-z0-9]/gi, '')
+              .toUpperCase()
+              .slice(0, LENGTH),
+          )
+        }
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onSubmitEditing={onSubmit}
@@ -51,9 +71,9 @@ export function CodeInput({ label, value, onChange, onSubmit }: { label: string;
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: space.sm },
-  box: { flex: 1, height: 56, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  char: { fontFamily: font.monoMedium, fontSize: 24, lineHeight: 30 },
+  row: { flexDirection: 'row', gap: 6 },
+  box: { flex: 1, height: 68, borderWidth: 2, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  char: { fontFamily: font.display, fontSize: 42, lineHeight: 46 },
   // Covers the boxes so a tap anywhere focuses it. Nearly clear rather than hidden, or Android ignores touches.
   input: { ...StyleSheet.absoluteFill, opacity: 0.02, fontSize: 16 },
 });

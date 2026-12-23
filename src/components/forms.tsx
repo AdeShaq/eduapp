@@ -28,7 +28,14 @@ export function WhenField({
   return (
     <Row style={{ alignItems: 'flex-start' }}>
       <View style={{ flex: 3 }}>
-        <Field label={`${label} date`} value={date} onChangeText={onDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" mono />
+        <Field
+          label={`${label} date`}
+          value={date}
+          onChangeText={onDate}
+          placeholder="YYYY-MM-DD"
+          keyboardType="numbers-and-punctuation"
+          mono
+        />
       </View>
       <View style={{ flex: 2 }}>
         <Field label={`${label} time`} value={time} onChangeText={onTime} placeholder="HH:MM" keyboardType="numbers-and-punctuation" mono />

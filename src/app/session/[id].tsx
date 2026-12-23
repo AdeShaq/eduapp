@@ -3,27 +3,13 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import { ClassHero } from '@/components/items';
+import { ClassCard, movedFrom } from '@/components/class-card';
 import { LiveDot } from '@/components/motion';
+import { Roll } from '@/components/roll';
+import { Stamp } from '@/components/stamp';
 import { toast } from '@/components/toast';
 import { useSubmit } from '@/components/forms';
-import {
-  Banner,
-  Button,
-  Card,
-  Empty,
-  Field,
-  Icon,
-  Keycaps,
-  List,
-  ListRow,
-  Row,
-  Screen,
-  Section,
-  Segmented,
-  T,
-  text,
-} from '@/components/ui';
+import { Banner, BigCode, Button, Empty, Field, List, ListRow, Row, Screen, Section, Segmented, T, text } from '@/components/ui';
 import { useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import { useNow } from '@/lib/useNow';
@@ -39,7 +25,7 @@ import {
 } from '@/lib/data';
 import { hhmm, isoDate, padTime, parseLocal, relative, time, timeRange, validTime } from '@/lib/dates';
 import type { ClassSession } from '@/lib/types';
-import { font, radius, space, usePalette } from '@/theme';
+import { cover, radius, space, usePalette } from '@/theme';
 
 export default function SessionScreen() {
   const { id, scope } = useLocalSearchParams<{ id: string; scope?: string }>();
@@ -47,7 +33,9 @@ export default function SessionScreen() {
   const session = useCachedQuery(`session-${id}`, () => getSession(id));
   const s = session.data;
   const manage = !!s && (s.course?.lecturer_id === me.id || me.role === 'admin');
-  const now = useNow();
+  const now = useNow(10_000);
+  const student = me.role === 'student';
+  const mine = useCachedQuery(student ? `my-attendance-${id}` : null, () => myAttendance(id, me.id));
 
   if (!s) {
     return <Screen edges={[]}>{session.error ? <Banner tone="danger">{session.error}</Banner> : null}</Screen>;
@@ -61,10 +49,18 @@ export default function SessionScreen() {
       <Stack.Screen options={{ title: s.course?.code ?? 'Class' }} />
       <Screen edges={['bottom']} refreshing={session.refreshing} onRefresh={session.refresh}>
         <View style={{ gap: space.md }}>
-          <ClassHero s={s} />
+          <ClassCard
+            s={s}
+            now={now}
+            still
+            stamp={mine.data ? <Stamp label="Present" detail={time(mine.data.checked_in_at)} color={cover(s.course?.color).ink} /> : null}
+          />
+          {movedFrom(s) ? <T tone="secondary">{movedFrom(s)}</T> : null}
           {s.note ? <Banner tone={cancelled ? 'danger' : 'warn'}>{s.note}</Banner> : null}
-          {me.role === 'student' && !manage && !cancelled ? <StudentAttendance session={s} live={live} /> : null}
-          <Button title="Open course" kind="secondary" icon="book-outline" onPress={() => router.push(`/course/${s.course_id}`)} />
+          {student && !cancelled && live && mine.data === null ? (
+            <Button title="Check in to this class" onPress={() => router.push('/check-in')} />
+          ) : null}
+          <Button title="Open course" kind="secondary" onPress={() => router.push(`/course/${s.course_id}`)} />
         </View>
 
         {manage ? (
@@ -76,25 +72,6 @@ export default function SessionScreen() {
       </Screen>
     </>
   );
-}
-
-function StudentAttendance({ session, live }: { session: ClassSession; live: boolean }) {
-  const me = useMe();
-  const p = usePalette();
-  const mine = useCachedQuery(`my-attendance-${session.id}`, () => myAttendance(session.id, me.id));
-  if (mine.data) {
-    return (
-      <Card>
-        <Row>
-          <Icon name="checkmark-circle" size={20} color={p.positive} />
-          <T variant="label">
-            Checked in at <Text style={{ fontFamily: font.semibold }}>{time(mine.data.checked_in_at)}</Text>
-          </T>
-        </Row>
-      </Card>
-    );
-  }
-  return live ? <Button title="Check in to this class" icon="qr-code-outline" onPress={() => router.push('/check-in')} /> : null;
 }
 
 function AttendancePanel({ session }: { session: ClassSession }) {
@@ -122,30 +99,30 @@ function AttendancePanel({ session }: { session: ClassSession }) {
   });
 
   return (
-    <Section title="Attendance" action={<Text style={[text.meta, { color: p.muted }]}>{list.data?.length ?? 0} checked in</Text>}>
+    <Section title="Attendance" action={<Roll value={`${list.data?.length ?? 0} here`} size={25} color={p.text} />}>
       {open && win.data ? (
-        <Card style={{ gap: space.lg, padding: space.xl }}>
+        <View style={{ gap: space.lg }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Row>
               <LiveDot color={p.now} />
               <T variant="label">Show this to the class</T>
             </Row>
-            <Text style={[text.meta, { color: p.text2, fontFamily: font.medium, fontSize: 13 }]}>
+            <T variant="small" tone="secondary">
               Closes {relative(win.data.closes_at)}
-            </Text>
+            </T>
           </Row>
           {/* QR codes need dark on light to scan, in dark mode too. */}
           <View style={{ padding: space.md, backgroundColor: '#FFFFFF', borderRadius: radius.md, alignSelf: 'center' }}>
-            <QRCode value={`eduapp:checkin:${win.data.code}`} size={200} />
+            <QRCode value={`eduapp:checkin:${win.data.code}`} size={232} />
           </View>
-          <Keycaps code={win.data.code} size="lg" />
+          <BigCode code={win.data.code} />
           {close.error ? <Banner tone="danger">{close.error}</Banner> : null}
           <Button title="Close check-in" kind="secondary" onPress={close.submit} loading={close.busy} />
-        </Card>
+        </View>
       ) : (
         <>
           {start.error ? <Banner tone="danger">{start.error}</Banner> : null}
-          <Button title="Start check-in (10 min)" icon="qr-code-outline" onPress={start.submit} loading={start.busy} />
+          <Button title="Start check-in (10 min)" onPress={start.submit} loading={start.busy} />
         </>
       )}
       {list.data?.length ? (
@@ -159,7 +136,7 @@ function AttendancePanel({ session }: { session: ClassSession }) {
           ))}
         </List>
       ) : open ? (
-        <Empty icon="people-outline" title="No one has checked in yet" />
+        <Empty title="No one has checked in yet" />
       ) : null}
     </Section>
   );
@@ -258,7 +235,7 @@ function EditPanel({ session: s, initialScope }: { session: ClassSession; initia
         />
       ) : null}
       {error ? <Banner tone="danger">{error}</Banner> : null}
-      <Card style={{ gap: space.lg }}>
+      <View style={{ gap: space.lg }}>
         <Field label="Room" value={location} onChangeText={setLocation} />
         {scope === 'one' ? (
           <Field label="Date" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" keyboardType="numbers-and-punctuation" mono />
@@ -273,17 +250,16 @@ function EditPanel({ session: s, initialScope }: { session: ClassSession; initia
         </Row>
         <Field label="Message to students" value={note} onChangeText={setNote} placeholder="Bring laptops (optional)" />
         <Button title={scope === 'series' ? 'Update all upcoming' : 'Save and notify'} onPress={save.submit} loading={save.busy} />
-      </Card>
+      </View>
       {scope === 'one' ? (
         <Button
           title={cancelled ? 'Restore this class' : 'Cancel this class'}
           kind={cancelled ? 'secondary' : 'danger'}
-          icon={cancelled ? 'refresh' : 'close-circle-outline'}
           onPress={toggleCancel.submit}
           loading={toggleCancel.busy}
         />
       ) : null}
-      <T variant="small" tone="muted">
+      <T variant="small" tone="secondary">
         Currently {timeRange(s.starts_at, s.ends_at)}
         {s.location ? ` in ${s.location}` : ''}.
       </T>

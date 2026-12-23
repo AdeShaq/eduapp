@@ -4,25 +4,8 @@ import { useState } from 'react';
 import { Alert, Platform, Share, Text, View } from 'react-native';
 
 import { toast } from '@/components/toast';
-import { AssignmentRow, ExamRow, SessionRow } from '@/components/items';
-import {
-  Banner,
-  Button,
-  Card,
-  Hero,
-  Empty,
-  IconChip,
-  Keycaps,
-  List,
-  ListRow,
-  Row,
-  Screen,
-  Section,
-  Skeleton,
-  T,
-  text,
-  type IconName,
-} from '@/components/ui';
+import { AssignmentRow, CourseCover, ExamRow, SessionRow } from '@/components/items';
+import { Banner, BigCode, Button, Card, Empty, List, ListRow, Row, Screen, Section, Skeleton, T, text } from '@/components/ui';
 import { useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import {
@@ -43,7 +26,7 @@ import { addDays, parseLocal, relative, startOfDay, WEEKDAYS } from '@/lib/dates
 import { goBack } from '@/lib/nav';
 import { errorMessage } from '@/lib/supabase';
 import type { ClassSeries } from '@/lib/types';
-import { font, space, usePalette } from '@/theme';
+import { space, usePalette } from '@/theme';
 
 function confirm(title: string, message: string, action: string, run: () => void) {
   if (Platform.OS === 'web') {
@@ -56,11 +39,11 @@ function confirm(title: string, message: string, action: string, run: () => void
   ]);
 }
 
-const ADD_ACTIONS: { title: string; sub: string; icon: IconName; path: string }[] = [
-  { title: 'Weekly class', sub: 'Repeats every week until a date you pick', icon: 'repeat-outline', path: 'add-series' },
-  { title: 'Announcement', sub: 'Pushed to every enrolled student', icon: 'megaphone-outline', path: 'announce' },
-  { title: 'Assignment', sub: 'With a due date and a reminder the day before', icon: 'document-text-outline', path: 'assignment' },
-  { title: 'Exam', sub: 'Shows in the exam timetable with venue', icon: 'school-outline', path: 'exam' },
+const ADD_ACTIONS: { title: string; sub: string; path: string }[] = [
+  { title: 'Weekly class', sub: 'Repeats every week until a date you pick', path: 'add-series' },
+  { title: 'Announcement', sub: 'Pushed to every enrolled student', path: 'announce' },
+  { title: 'Assignment', sub: 'With a due date and a reminder the day before', path: 'assignment' },
+  { title: 'Exam', sub: 'Shows in the exam timetable with venue', path: 'exam' },
 ];
 
 export default function CourseScreen() {
@@ -116,58 +99,34 @@ export default function CourseScreen() {
         edges={[]}
         refreshing={course.refreshing}
         onRefresh={() => [course, sessions, news, assignments, exams].forEach((q) => q.refresh())}>
-        <Hero color={c.color} ghost={c.code} style={{ paddingTop: 56 }}>
-          <View style={{ gap: 2 }}>
-            <T variant="label" color="rgba(255, 255, 255, 0.86)">
-              {[c.code, c.semester].filter(Boolean).join(' · ')}
-            </T>
-            <T variant="title" color="#FFFFFF">
-              {c.title}
-            </T>
-          </View>
-          {manage ? (
-            <T variant="label" color="#FFFFFF">
-              {students.data ?? '–'} student{students.data === 1 ? '' : 's'}
-            </T>
-          ) : c.lecturer?.full_name ? (
-            <T variant="label" color="#FFFFFF">
-              {c.lecturer.full_name}
-            </T>
-          ) : null}
-        </Hero>
+        <CourseCover
+          code={c.code}
+          title={c.title}
+          color={c.color}
+          foot={[manage ? `${students.data ?? '–'} student${students.data === 1 ? '' : 's'}` : c.lecturer?.full_name, c.semester]
+            .filter(Boolean)
+            .join(', ')}
+        />
 
         {error ? <Banner tone="danger">{error}</Banner> : null}
 
         {manage ? (
-          <Card style={{ gap: space.lg, padding: space.xl }}>
-            <View style={{ gap: 2 }}>
-              <T variant="heading">Join code</T>
-              <T variant="small" tone="secondary">
-                Students type this under Courses to join
-              </T>
-            </View>
-            <Keycaps code={c.join_code} size="lg" />
+          <Section title="Join code">
+            <BigCode code={c.join_code} />
+            <T tone="secondary">Students type this under Courses to join</T>
             <Button
               title="Share code"
               kind="secondary"
-              icon="share-outline"
               onPress={() => Share.share({ message: `Join ${c.code} ${c.title} on EduAPP with code ${c.join_code}` })}
             />
-          </Card>
+          </Section>
         ) : null}
 
         {manage ? (
           <Section title="Add">
             <List>
               {ADD_ACTIONS.map((a) => (
-                <ListRow
-                  key={a.path}
-                  leading={<IconChip name={a.icon} />}
-                  title={a.title}
-                  sub={a.sub}
-                  onPress={() => router.push(`/course/${id}/${a.path}` as never)}
-                  chevron
-                />
+                <ListRow key={a.path} title={a.title} sub={a.sub} onPress={() => router.push(`/course/${id}/${a.path}` as never)} chevron />
               ))}
             </List>
           </Section>
@@ -183,11 +142,7 @@ export default function CourseScreen() {
           ) : sessions.loading ? (
             <Skeleton />
           ) : (
-            <Empty
-              icon="calendar-clear-outline"
-              title="No classes scheduled"
-              body={manage ? 'Add a weekly class to build the timetable' : undefined}
-            />
+            <Empty title="No classes scheduled" body={manage ? 'Add a weekly class to build the timetable' : undefined} />
           )}
         </Section>
 
@@ -197,15 +152,15 @@ export default function CourseScreen() {
               return (
                 <Card key={s.id} style={{ gap: space.md }}>
                   <View style={{ gap: 2 }}>
-                    <Text style={[text.label, { color: p.text }]}>
+                    <Text style={[text.heading, { color: p.text }]}>
                       {WEEKDAYS[s.weekday - 1]}{' '}
-                      <Text style={{ fontFamily: font.semibold }}>
+                      <Text>
                         {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
-                      </Text>{' '}
-                      · {s.kind}
+                      </Text>
+                      , {s.kind}
                     </Text>
                     <T variant="small" tone="secondary">
-                      {s.location || 'No room set'} · until {format(parseLocal(s.ends_on, '00:00') ?? new Date(s.ends_on), 'd MMM yyyy')}
+                      {s.location || 'No room set'}, until {format(parseLocal(s.ends_on, '00:00') ?? new Date(s.ends_on), 'd MMM yyyy')}
                     </T>
                   </View>
                   <Row>
@@ -233,7 +188,7 @@ export default function CourseScreen() {
               ))}
             </List>
           ) : (
-            <Empty icon="megaphone-outline" title="No announcements" />
+            <Empty title="No announcements" />
           )}
         </Section>
 
@@ -251,7 +206,7 @@ export default function CourseScreen() {
               ))}
             </List>
           ) : (
-            <Empty icon="document-text-outline" title="Nothing due" />
+            <Empty title="Nothing due" />
           )}
         </Section>
 
@@ -267,7 +222,7 @@ export default function CourseScreen() {
               ))}
             </List>
           ) : (
-            <Empty icon="school-outline" title="No exams scheduled" />
+            <Empty title="No exams scheduled" />
           )}
         </Section>
 

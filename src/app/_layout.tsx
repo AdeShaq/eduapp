@@ -1,11 +1,5 @@
-import { IBMPlexMono_400Regular, IBMPlexMono_500Medium, useFonts as useMono } from '@expo-google-fonts/ibm-plex-mono';
-import {
-  IBMPlexSans_400Regular,
-  IBMPlexSans_500Medium,
-  IBMPlexSans_600SemiBold,
-  useFonts as useSans,
-} from '@expo-google-fonts/ibm-plex-sans';
-import { BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold, useFonts as useDisplay } from '@expo-google-fonts/bricolage-grotesque';
+import { Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold, useFonts as useText } from '@expo-google-fonts/barlow';
+import { BarlowCondensed_600SemiBold, BarlowCondensed_700Bold, useFonts as useDisplay } from '@expo-google-fonts/barlow-condensed';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -38,7 +32,7 @@ function RootStack({ fontsReady }: { fontsReady: boolean }) {
       screenOptions={{
         headerStyle: { backgroundColor: p.bg },
         headerTintColor: p.text,
-        headerTitleStyle: { fontFamily: font.display, fontSize: 18 },
+        headerTitleStyle: { fontFamily: font.display, fontSize: 22 },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: p.bg },
         headerBackButtonDisplayMode: 'minimal',
@@ -78,11 +72,9 @@ function MissingConfig() {
 
 export default function RootLayout() {
   const scheme = useColorScheme();
-  const [sansLoaded, sansError] = useSans({ IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold });
-  const [monoLoaded, monoError] = useMono({ IBMPlexMono_400Regular, IBMPlexMono_500Medium });
-  const [displayLoaded, displayError] = useDisplay({ BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold });
-  // A font that fails to load falls back to the system face rather than blocking the app.
-  const fontsReady = (sansLoaded || !!sansError) && (monoLoaded || !!monoError) && (displayLoaded || !!displayError);
+  const [textLoaded, textError] = useText({ Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold });
+  const [displayLoaded, displayError] = useDisplay({ BarlowCondensed_600SemiBold, BarlowCondensed_700Bold });
+  const fontsReady = (textLoaded || !!textError) && (displayLoaded || !!displayError);
 
   return (
     <GestureHandlerRootView>

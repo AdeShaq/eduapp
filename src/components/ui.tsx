@@ -19,7 +19,7 @@ import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withSpr
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { haptic } from '@/lib/haptics';
-import { font, radius, solid, space, usePalette } from '@/theme';
+import { cover, font, radius, space, usePalette } from '@/theme';
 
 import { Enter, Press, SPRING } from './motion';
 
@@ -60,13 +60,13 @@ export function T({
 }
 
 export const text = StyleSheet.create({
-  title: { fontFamily: font.displayBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.4 },
-  heading: { fontFamily: font.display, fontSize: 20, lineHeight: 26 },
-  body: { fontFamily: font.regular, fontSize: 15, lineHeight: 22 },
-  label: { fontFamily: font.medium, fontSize: 14, lineHeight: 20 },
-  small: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
-  meta: { fontFamily: font.regular, fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
-  figure: { fontFamily: font.displayBold, fontSize: 56, lineHeight: 60, letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  title: { fontFamily: font.display, fontSize: 44, lineHeight: 46 },
+  heading: { fontFamily: font.display, fontSize: 25, lineHeight: 28 },
+  body: { fontFamily: font.regular, fontSize: 16, lineHeight: 23 },
+  label: { fontFamily: font.semibold, fontSize: 16, lineHeight: 21 },
+  small: { fontFamily: font.regular, fontSize: 14, lineHeight: 19 },
+  meta: { fontFamily: font.medium, fontSize: 13, lineHeight: 17 },
+  figure: { fontFamily: font.display, fontSize: 30, lineHeight: 32 },
 });
 
 /** Scrollable page whose sections rise in one after another, with optional pull-to-refresh. */
@@ -92,9 +92,9 @@ export function Screen({
             <RefreshControl
               refreshing={!!refreshing}
               onRefresh={onRefresh}
-              tintColor={p.accent}
-              colors={[p.accent]}
-              progressBackgroundColor={p.surface}
+              tintColor={p.text}
+              colors={[p.text]}
+              progressBackgroundColor={p.bg}
             />
           ) : undefined
         }>
@@ -114,7 +114,7 @@ export function Screen({
 export function Header({ title, sub, action }: { title: string; sub?: string; action?: ReactNode }) {
   return (
     <View style={styles.header}>
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: 4 }}>
         <T variant="title">{title}</T>
         {sub ? <T tone="secondary">{sub}</T> : null}
       </View>
@@ -123,19 +123,17 @@ export function Header({ title, sub, action }: { title: string; sub?: string; ac
   );
 }
 
-export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
-  const p = usePalette();
-  const body = <View style={[styles.card, { backgroundColor: p.surface, borderColor: p.line }, style]}>{children}</View>;
-  if (!onPress) return body;
-  return <Press onPress={onPress}>{body}</Press>;
+/** Things that belong together, held only by spacing. */
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[{ gap: space.lg }, style]}>{children}</View>;
 }
 
-/** A grouped list: one surface, rows divided by hairlines. */
+/** Rows under one ink rule, like a printed timetable. */
 export function List({ children }: { children: ReactNode }) {
   const p = usePalette();
   const items = Children.toArray(children).filter(Boolean);
   return (
-    <View style={[styles.list, { backgroundColor: p.surface, borderColor: p.line }]}>
+    <View style={{ borderTopWidth: 2, borderColor: p.text }}>
       {items.map((child, i) => (
         <Fragment key={i}>
           {i > 0 ? <View style={[styles.divider, { backgroundColor: p.line }]} /> : null}
@@ -153,7 +151,6 @@ export function ListRow({
   trailing,
   onPress,
   chevron,
-  titleStyle,
 }: {
   title: ReactNode;
   sub?: ReactNode;
@@ -161,15 +158,14 @@ export function ListRow({
   trailing?: ReactNode;
   onPress?: () => void;
   chevron?: boolean;
-  titleStyle?: StyleProp<TextStyle>;
 }) {
   const p = usePalette();
   const content = (
     <View style={styles.row}>
-      {leading ? <View style={styles.rowLeading}>{leading}</View> : null}
+      {leading}
       <View style={{ flex: 1, gap: 2 }}>
         {typeof title === 'string' ? (
-          <T variant="label" numberOfLines={2} style={titleStyle}>
+          <T variant="label" numberOfLines={2}>
             {title}
           </T>
         ) : (
@@ -202,90 +198,15 @@ export function ListRow({
   );
 }
 
-/** Small coloured square marking a course inside running text. */
-export function CourseDot({ color, size = 10 }: { color?: string | null; size?: number }) {
+/** A course code on its own colour, the way it reads on a class card. */
+export function CourseTag({ code, color, off }: { code?: string; color?: string | null; off?: boolean }) {
   const p = usePalette();
-  return <View style={{ width: size, height: size, borderRadius: 3, backgroundColor: color ?? p.muted }} />;
-}
-
-/** A course as a tile in its own colour, with its code split over two lines: CSC / 201. */
-export function CourseTile({ code, color, size = 48, off }: { code?: string; color?: string | null; size?: number; off?: boolean }) {
-  const p = usePalette();
-  const [, top = '', bottom = ''] = /^\s*(\D{0,4})\D*(\d{0,4})/.exec(code ?? '') ?? [];
-  const ink = off ? p.muted : '#FFFFFF';
+  const c = off ? { bg: p.raised, ink: p.text2 } : cover(color);
   return (
-    <View
-      accessible
-      accessibilityLabel={code}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.28,
-        backgroundColor: off ? p.raised : solid(color),
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
-      <Text
-        allowFontScaling={false}
-        style={{ fontFamily: font.semibold, fontSize: size * 0.22, lineHeight: size * 0.28, color: ink, opacity: 0.85 }}>
-        {top.trim()}
+    <View style={[styles.tag, { backgroundColor: c.bg }]}>
+      <Text numberOfLines={1} style={{ fontFamily: font.display, fontSize: 17, lineHeight: 20, color: c.ink }}>
+        {code || '–'}
       </Text>
-      {bottom ? (
-        <Text allowFontScaling={false} style={{ fontFamily: font.displayBold, fontSize: size * 0.35, lineHeight: size * 0.4, color: ink }}>
-          {bottom}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-/**
- * A large block in a course's own colour, with the course prefix set huge
- * behind the content. The one loud thing on a screen.
- */
-export function Hero({
-  color,
-  ghost,
-  off,
-  style,
-  children,
-}: {
-  color?: string | null;
-  ghost?: string;
-  off?: boolean;
-  style?: StyleProp<ViewStyle>;
-  children: ReactNode;
-}) {
-  const p = usePalette();
-  return (
-    <View style={[styles.hero, { backgroundColor: off ? p.raised : solid(color) }, style]}>
-      {ghost ? (
-        <Text
-          accessible={false}
-          importantForAccessibility="no"
-          allowFontScaling={false}
-          numberOfLines={1}
-          style={[styles.ghost, { color: off ? p.text : '#FFFFFF', opacity: off ? 0.04 : 0.11 }]}>
-          {ghost.replace(/[^A-Za-z].*$/, '')}
-        </Text>
-      ) : null}
-      {children}
-    </View>
-  );
-}
-
-/** An icon in a soft round of its own colour. */
-export function IconChip({ name, tone = 'accent' }: { name: IconName; tone?: 'accent' | 'now' | 'good' | 'quiet' }) {
-  const p = usePalette();
-  const [bg, fg] = {
-    accent: [p.accentSoft, p.accent],
-    now: [p.nowSoft, p.nowInk],
-    good: [p.positiveSoft, p.positive],
-    quiet: [p.raised, p.muted],
-  }[tone];
-  return (
-    <View style={[styles.chip, { backgroundColor: bg }]}>
-      <Icon name={name} size={20} color={fg} />
     </View>
   );
 }
@@ -327,8 +248,8 @@ export function Button({
   containerStyle?: StyleProp<ViewStyle>;
 }) {
   const p = usePalette();
-  const bg = { primary: p.primary, secondary: p.raised, danger: p.dangerSoft, ghost: 'transparent', inverse: '#FFFFFF' }[kind];
-  const fg = { primary: p.onPrimary, secondary: p.text, danger: p.danger, ghost: p.accent, inverse: '#14162B' }[kind];
+  const bg = { primary: p.primary, secondary: p.raised, danger: p.raised, ghost: 'transparent', inverse: '#FFFFFF' }[kind];
+  const fg = { primary: p.onPrimary, secondary: p.text, danger: p.danger, ghost: p.text, inverse: '#121212' }[kind];
   const off = disabled || loading;
   return (
     <Press
@@ -349,7 +270,7 @@ export function Button({
       ) : (
         <>
           {icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
-          <Text style={[text.label, { color: fg, fontSize: 15, fontFamily: font.semibold }]}>{title}</Text>
+          <Text style={[text.label, { color: fg }, kind === 'ghost' && { textDecorationLine: 'underline' }]}>{title}</Text>
         </>
       )}
     </Press>
@@ -379,7 +300,7 @@ export function Field({
       <Label>{label}</Label>
       <TextInput
         placeholderTextColor={p.muted}
-        selectionColor={p.accent}
+        selectionColor={p.now}
         {...input}
         onFocus={(e) => {
           setFocused(true);
@@ -391,8 +312,8 @@ export function Field({
         }}
         style={[
           styles.input,
-          { backgroundColor: p.surface, borderColor: error ? p.danger : focused ? p.accent : p.line, color: p.text },
-          mono && { fontFamily: font.mono, letterSpacing: 1 },
+          { backgroundColor: p.raised, borderColor: error ? p.danger : focused ? p.text : p.raised, color: p.text },
+          mono && { fontFamily: font.displayMedium, fontSize: 21, letterSpacing: 0.5 },
           input.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: space.md },
           input.style,
         ]}
@@ -402,7 +323,7 @@ export function Field({
           {error}
         </T>
       ) : hint ? (
-        <T variant="small" tone="muted">
+        <T variant="small" tone="secondary">
           {hint}
         </T>
       ) : null}
@@ -410,7 +331,7 @@ export function Field({
   );
 }
 
-/** A row of mutually exclusive options. */
+/** Options set as words over a rule, with the heavy part of the rule sliding to the chosen one. */
 export function Segmented<V extends string | number>({
   options,
   value,
@@ -422,7 +343,7 @@ export function Segmented<V extends string | number>({
 }) {
   const p = usePalette();
   const [width, setWidth] = useState(0);
-  const each = width ? (width - 6) / options.length : 0;
+  const each = width / options.length;
   const index = Math.max(
     0,
     options.findIndex((o) => o.value === value),
@@ -431,10 +352,11 @@ export function Segmented<V extends string | number>({
   useEffect(() => {
     x.set(withSpring(index, SPRING));
   }, [index, x]);
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * each }] }));
+  const bar = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * each }] }));
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[styles.segmented, { backgroundColor: p.raised }]}>
-      {each ? <Animated.View style={[styles.thumb, { width: each, backgroundColor: p.surface }, thumb]} /> : null}
+    <View
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: p.line }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -447,56 +369,36 @@ export function Segmented<V extends string | number>({
               onChange(o.value);
             }}
             style={styles.segment}>
-            <Text numberOfLines={1} style={[text.small, { color: on ? p.accent : p.text2, fontFamily: on ? font.semibold : font.medium }]}>
+            <Text numberOfLines={1} style={[text.heading, { fontSize: 21, color: on ? p.text : p.muted }]}>
               {o.label}
             </Text>
           </Pressable>
         );
       })}
+      {width ? <Animated.View style={[styles.segmentBar, { width: each, backgroundColor: p.text }, bar]} /> : null}
     </View>
   );
 }
 
-export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'danger' | 'warn' | 'accent' }) {
+/** A short status at the end of a row. Just words: weight and colour carry it. */
+export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'danger' | 'strong' }) {
   const p = usePalette();
-  const [bg, fg] = {
-    neutral: [p.raised, p.text2],
-    danger: [p.dangerSoft, p.danger],
-    warn: [p.warnSoft, p.warn],
-    accent: [p.accentSoft, p.accent],
-  }[tone];
-  return (
-    <View style={[styles.badge, { backgroundColor: bg }]}>
-      <Text style={[text.meta, { color: fg, fontFamily: font.semibold }]}>{label}</Text>
-    </View>
-  );
+  const color = { neutral: p.muted, danger: p.danger, strong: p.text }[tone];
+  return <Text style={[text.meta, { color, fontFamily: tone === 'neutral' ? font.medium : font.semibold }]}>{label}</Text>;
 }
 
-/** Each character of a code in its own key, for codes read aloud in class. */
-export function Keycaps({ code, size = 'md' }: { code: string; size?: 'md' | 'lg' }) {
+/** A code to read aloud or copy off a screen, as large as the width allows. */
+export function BigCode({ code, color }: { code: string; color?: string }) {
   const p = usePalette();
-  const lg = size === 'lg';
   return (
-    <View
-      style={{ flexDirection: 'row', justifyContent: lg ? 'center' : 'flex-start', gap: lg ? 8 : 6 }}
-      accessibilityLabel={code.split('').join(' ')}>
+    <View style={{ flexDirection: 'row' }} accessible accessibilityLabel={code.split('').join(' ')}>
       {code.split('').map((c, i) => (
-        <View
+        <Text
           key={i}
-          style={{
-            // Large keys share the row so six of them fit the narrowest phone.
-            ...(lg ? { flex: 1, maxWidth: 44 } : { width: 32 }),
-            height: lg ? 52 : 40,
-            borderRadius: radius.sm,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: p.line,
-            backgroundColor: p.raised,
-            borderBottomWidth: 2,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          <Text style={{ fontFamily: font.monoMedium, fontSize: lg ? 26 : 18, color: p.text }}>{c}</Text>
-        </View>
+          allowFontScaling={false}
+          style={{ flex: 1, textAlign: 'center', fontFamily: font.display, fontSize: 72, lineHeight: 76, color: color ?? p.text }}>
+          {c}
+        </Text>
       ))}
     </View>
   );
@@ -514,34 +416,24 @@ export function Section({ title, action, children }: { title: string; action?: R
   );
 }
 
-export function Empty({ icon, title, body }: { icon: IconName; title: string; body?: string }) {
+/** Nothing here yet, said plainly, with what fills it. */
+export function Empty({ title, body }: { title: string; body?: string }) {
   const p = usePalette();
   return (
-    <View style={[styles.empty, { backgroundColor: p.surface, borderColor: p.line }]}>
-      <IconChip name={icon} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <T variant="label">{title}</T>
-        {body ? (
-          <T variant="small" tone="secondary">
-            {body}
-          </T>
-        ) : null}
-      </View>
+    <View style={[styles.empty, { borderColor: p.text }]}>
+      <T variant="label">{title}</T>
+      {body ? <T tone="secondary">{body}</T> : null}
     </View>
   );
 }
 
-export function Banner({ tone = 'warn', children }: { tone?: 'warn' | 'danger' | 'accent'; children: ReactNode }) {
+/** A message that needs reading now, in solid colour. */
+export function Banner({ tone = 'warn', children }: { tone?: 'warn' | 'danger' | 'plain'; children: ReactNode }) {
   const p = usePalette();
-  const [bg, fg, icon] = {
-    warn: [p.warnSoft, p.warn, 'time-outline'],
-    danger: [p.dangerSoft, p.danger, 'alert-circle-outline'],
-    accent: [p.accentSoft, p.accent, 'checkmark-circle-outline'],
-  }[tone] as [string, string, IconName];
+  const [bg, fg] = { warn: ['#FFC21A', '#121212'], danger: ['#C2182B', '#FFFFFF'], plain: [p.raised, p.text] }[tone];
   return (
-    <View style={[styles.banner, { backgroundColor: bg }]}>
-      <Icon name={icon} color={fg} />
-      <T variant="small" color={fg} style={{ flex: 1, fontFamily: font.medium }}>
+    <View style={[styles.banner, { backgroundColor: bg }]} accessibilityLiveRegion="polite">
+      <T color={fg} style={{ fontFamily: font.medium }}>
         {children}
       </T>
     </View>
@@ -553,51 +445,32 @@ export function Row({ children, style }: { children: ReactNode; style?: StylePro
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: space.xl, paddingTop: space.lg, gap: space.xxxl, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  section: { gap: space.xxxl },
-  hero: { borderRadius: radius.xl, padding: space.xl, gap: space.md, overflow: 'hidden' },
-  ghost: { position: 'absolute', right: -10, top: -34, fontFamily: font.displayBold, fontSize: 132, lineHeight: 160, letterSpacing: -6 },
-  chip: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  thumb: { position: 'absolute', top: 3, bottom: 3, left: 3, borderRadius: radius.md - 3 },
+  page: { paddingHorizontal: space.xl, paddingTop: space.md, gap: 36, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  section: { gap: 36 },
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md, paddingTop: space.sm },
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space.lg, gap: space.sm },
-  list: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: space.lg },
-  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.lg },
-  rowLeading: { minWidth: 24, alignItems: 'center' },
+  divider: { height: StyleSheet.hairlineWidth },
+  row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: 14 },
+  tag: { width: 72, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 4, alignItems: 'center' },
   button: {
-    minHeight: 48,
-    paddingHorizontal: space.lg,
-    borderRadius: 14,
+    minHeight: 52,
+    paddingHorizontal: space.xl,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: space.sm,
   },
   input: {
-    minHeight: 48,
-    borderWidth: 1,
+    minHeight: 52,
+    borderWidth: 2,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: font.regular,
   },
-  segmented: { flexDirection: 'row', borderRadius: radius.md, padding: 3 },
-  segment: {
-    flex: 1,
-    minHeight: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 24 },
-  empty: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.lg,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  banner: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', padding: space.md, borderRadius: radius.md },
+  segment: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  segmentBar: { position: 'absolute', left: 0, bottom: -1, height: 3 },
+  sectionHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md },
+  empty: { borderTopWidth: 2, paddingTop: 14, gap: 2 },
+  banner: { padding: space.lg, borderRadius: radius.md },
 });

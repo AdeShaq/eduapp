@@ -1,9 +1,11 @@
 import { format } from 'date-fns';
 import { router } from 'expo-router';
+import { View } from 'react-native';
 
 import { GetStarted } from '@/components/get-started';
-import { AssignmentRow, ClassHero, ExamRow } from '@/components/items';
-import { blocksFrom, Timeline } from '@/components/timeline';
+import { ClassDeck } from '@/components/class-card';
+import { AssignmentRow, DayList, ExamRow } from '@/components/items';
+import { blocksFrom } from '@/components/timeline';
 import { Banner, Button, Empty, Header, List, Screen, Section, Skeleton } from '@/components/ui';
 import { canTeach, useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
@@ -11,12 +13,13 @@ import { sessionsBetween, upcomingAssignments, upcomingExams } from '@/lib/data'
 import { addDays, isoDate, isSameDay, startOfDay } from '@/lib/dates';
 import type { ClassSession } from '@/lib/types';
 import { useNow } from '@/lib/useNow';
+import { space } from '@/theme';
 
 function summary(classes: number, cancelled: number, due: number) {
-  const parts = [classes === 0 ? 'No classes' : `${classes} class${classes === 1 ? '' : 'es'}`];
+  const parts = [classes === 0 ? 'no classes' : `${classes} class${classes === 1 ? '' : 'es'}`];
   if (cancelled) parts.push(`${cancelled} cancelled`);
   if (due) parts.push(`${due} due this week`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 export default function Today() {
@@ -34,6 +37,9 @@ export default function Today() {
   const todays = all.filter((s) => isSameDay(new Date(s.starts_at), today));
   const todaysExams = (exams.data ?? []).filter((e) => isSameDay(new Date(e.starts_at), today));
   const next: ClassSession | undefined = all.find((s) => s.status !== 'cancelled' && new Date(s.ends_at).getTime() > now);
+  // What is left of today, or the next class after a free day.
+  const left = todays.filter((s) => s.status !== 'cancelled' && new Date(s.ends_at).getTime() > now);
+  const deck = left.length ? left : next ? [next] : [];
   const dueSoon = (assignments.data ?? []).filter((a) => new Date(a.due_at).getTime() < now + 7 * 24 * 3600e3);
   const examsSoon = (exams.data ?? []).filter((e) => new Date(e.starts_at).getTime() < now + 21 * 24 * 3600e3);
   const cancelledToday = todays.filter((s) => s.status === 'cancelled').length;
@@ -45,8 +51,8 @@ export default function Today() {
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Header
-        title={format(today, 'EEEE d MMMM')}
-        sub={sessions.loading && !sessions.data ? ' ' : summary(todays.length - cancelledToday, cancelledToday, dueSoon.length)}
+        title={format(today, 'EEEE')}
+        sub={`${format(today, 'd MMMM')}${sessions.loading && !sessions.data ? '' : `, ${summary(todays.length - cancelledToday, cancelledToday, dueSoon.length)}`}`}
       />
 
       {sessions.offline && sessions.data ? <Banner>Offline. Showing the timetable saved on this phone</Banner> : null}
@@ -54,35 +60,26 @@ export default function Today() {
         <Banner>Your lecturer account is waiting for an admin to approve it. You can look around until then</Banner>
       ) : null}
 
-      {next ? (
-        <ClassHero
-          s={next}
-          onPress={() => router.push(`/session/${next.id}`)}
-          action={
-            me.role === 'student' && new Date(next.starts_at).getTime() - now < 15 * 60e3 ? (
-              <Button
-                title="Check in"
-                kind="inverse"
-                icon="qr-code-outline"
-                onPress={() => router.push('/check-in')}
-                style={{ minHeight: 44 }}
-              />
-            ) : undefined
-          }
-        />
+      {deck.length ? (
+        <View style={{ gap: space.lg }}>
+          {/* A class that starts or ends reshuffles the day, so the deck starts again from the top. */}
+          <ClassDeck key={deck.map((d) => d.id).join()} sessions={deck} onOpen={(i) => router.push(`/session/${deck[i].id}`)} />
+          {me.role === 'student' && new Date(deck[0].starts_at).getTime() - now < 15 * 60e3 ? (
+            <Button title={`Check in to ${deck[0].course?.code ?? 'class'}`} onPress={() => router.push('/check-in')} />
+          ) : null}
+        </View>
       ) : null}
 
       {/* One group, so nothing is left behind when there is no card to show. */}
       <>
         <GetStarted teacher={teacher} />
-        <Section title="Today">
+        <Section title="All day">
           {todays.length || todaysExams.length ? (
-            <Timeline day={today} blocks={blocksFrom(todays, todaysExams)} now={now} />
+            <DayList blocks={blocksFrom(todays, todaysExams)} now={now} />
           ) : sessions.loading ? (
             <Skeleton />
           ) : (
             <Empty
-              icon="sunny-outline"
               title="No classes today"
               body={next ? `Next is ${next.course?.code} on ${format(new Date(next.starts_at), 'EEEE')}` : undefined}
             />

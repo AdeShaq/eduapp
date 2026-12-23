@@ -33,7 +33,7 @@ export default function Admin() {
           ))}
         </List>
       ) : pending.loading ? null : (
-        <Empty icon="checkmark-done-outline" title="No one waiting" />
+        <Empty title="No one waiting" />
       )}
     </Screen>
   );

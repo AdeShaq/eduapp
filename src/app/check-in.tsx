@@ -5,30 +5,36 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Form, useSubmit } from '@/components/forms';
 import { Banner, Button, Screen, T } from '@/components/ui';
 import { CodeInput } from '@/components/code-input';
-import { SuccessMark } from '@/components/success';
+import { ClassCard } from '@/components/class-card';
+import { Sparks, Stamp } from '@/components/stamp';
 import { haptic } from '@/lib/haptics';
 import { goBack } from '@/lib/nav';
-import { checkIn } from '@/lib/data';
+import { checkIn, getSession } from '@/lib/data';
+import { time } from '@/lib/dates';
+import { useNow } from '@/lib/useNow';
 import { errorMessage } from '@/lib/supabase';
 import type { ClassSession } from '@/lib/types';
-import { radius, space } from '@/theme';
+import { cover, radius, space } from '@/theme';
 
 const PREFIX = 'eduapp:checkin:';
 
 export default function CheckIn() {
   const [code, setCode] = useState('');
   const [scanning, setScanning] = useState(false);
+  const now = useNow(10_000);
   const [done, setDone] = useState<ClassSession | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const handled = useRef(false);
 
-  const finish = (s: ClassSession) => {
-    haptic.success();
-    setDone(s);
+  const finish = async (s: ClassSession) => {
+    // The check-in answer has no course on it; the card needs its name and colour.
+    setDone(await getSession(s.id).catch(() => s));
+    // Lands with the stamp.
+    setTimeout(haptic.success, 520);
   };
 
   const { busy, error, setError, submit } = useSubmit(async () => {
-    finish(await checkIn(code));
+    await finish(await checkIn(code));
   });
 
   async function startScan() {
@@ -43,11 +49,19 @@ export default function CheckIn() {
   if (done) {
     return (
       <Screen edges={['bottom']}>
-        <View style={{ alignItems: 'center', gap: space.lg, paddingTop: 72, paddingBottom: space.xxl }}>
-          <SuccessMark />
-          <View style={{ alignItems: 'center', gap: 4 }}>
+        <View style={{ gap: space.xxl }}>
+          <ClassCard
+            s={done}
+            now={now}
+            still
+            stamp={<Stamp land delay={450} label="Present" detail={time(new Date().toISOString())} color={cover(done.course?.color).ink} />}
+          />
+          <View pointerEvents="none" style={styles.sparks}>
+            <Sparks delay={540} reach={150} />
+          </View>
+          <View style={{ gap: 4 }}>
             <T variant="title">You’re checked in</T>
-            <T tone="secondary">Your attendance has been recorded</T>
+            <T tone="secondary">Your attendance is recorded</T>
           </View>
         </View>
         <Button title="Done" onPress={() => goBack('/')} />
@@ -83,7 +97,7 @@ export default function CheckIn() {
             </View>
           </View>
         ) : Platform.OS !== 'web' ? (
-          <Button title="Scan QR code" icon="scan-outline" onPress={startScan} />
+          <Button title="Scan QR code" onPress={startScan} />
         ) : null}
 
         <CodeInput label="Check-in code" value={code} onChange={setCode} onSubmit={submit} />
@@ -100,6 +114,8 @@ export default function CheckIn() {
 }
 
 const styles = StyleSheet.create({
+  // Centred on where the stamp lands.
+  sparks: { position: 'absolute', right: 84, top: 212, width: 1, height: 1 },
   aim: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   frame: { width: 220, height: 220, borderRadius: radius.xl, borderWidth: 4, borderColor: '#FFFFFF' },
 });
