@@ -92,7 +92,7 @@ export default function Week() {
             ))}
           </List>
         ) : (
-          <Empty title="No exams scheduled" body="Exams your lecturers schedule appear here with venue and seat" />
+          <Empty title="No exams scheduled" body="Exams for your courses appear here with their time and venue" />
         )
       ) : (
         <>

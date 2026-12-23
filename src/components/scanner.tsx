@@ -31,7 +31,7 @@ export function Scanner({ onScan }: { onScan: (scan: { kind: CodeKind; code: str
       ) : problem === 'camera' ? (
         <Banner tone="danger">The camera didn’t start. Try again, or type the code</Banner>
       ) : problem === 'other-code' ? (
-        <Banner>That QR code isn’t from EduAPP. Point the camera at the one on your lecturer’s screen</Banner>
+        <Banner>That QR code isn’t from EduAPP. Point the camera at the one shown in class</Banner>
       ) : null}
       {scanning ? (
         <View style={styles.camera}>

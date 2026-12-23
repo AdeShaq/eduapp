@@ -44,7 +44,7 @@ export async function redeemCode(code: string, expected: CodeKind): Promise<Rede
   if (done) return done;
   throw new Error(
     expected === 'join'
-      ? 'No course has that code. Check it with your lecturer.'
-      : 'That code is wrong or check-in has closed. Ask your lecturer for the current one.',
+      ? 'No course has that code. Check it and try again.'
+      : 'That code is wrong or check-in has closed. Ask for the current one.',
   );
 }

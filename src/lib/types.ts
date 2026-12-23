@@ -9,6 +9,7 @@ export type Profile = {
   role: Role;
   lecturer_approved: boolean;
   department: string | null;
+  student_number: string | null;
   reminder_minutes: number;
   created_at: string;
 };
@@ -37,6 +38,7 @@ export type ClassSeries = {
   starts_on: string;
   ends_on: string;
   timezone: string;
+  link: string | null;
 };
 
 export type ClassSession = {
@@ -50,6 +52,7 @@ export type ClassSession = {
   status: SessionStatus;
   note: string | null;
   original_starts_at: string | null;
+  link: string | null;
   course?: Pick<Course, 'code' | 'title' | 'color' | 'lecturer_id'> | null;
 };
 
@@ -81,7 +84,6 @@ export type Exam = {
   venue: string;
   instructions: string;
   course?: Pick<Course, 'code' | 'title' | 'color'> | null;
-  exam_seats?: { seat: string }[];
 };
 
 export type InboxItem = {
@@ -101,3 +103,11 @@ export type AttendanceWindow = {
   opens_at: string;
   closes_at: string;
 };
+
+/** Who came, counted over the classes where attendance was taken. */
+export type Register = {
+  held: number;
+  students: { id: string; name: string; number: string | null; attended: number }[];
+};
+
+export type LecturerAccount = Pick<Profile, 'id' | 'full_name' | 'department' | 'lecturer_approved' | 'created_at'> & { email: string };

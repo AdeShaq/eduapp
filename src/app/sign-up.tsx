@@ -13,6 +13,7 @@ export default function SignUp() {
   const [role, setRole] = useState<'student' | 'lecturer'>('student');
   const [fullName, setFullName] = useState('');
   const [department, setDepartment] = useState('');
+  const [number, setNumber] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,15 @@ export default function SignUp() {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { emailRedirectTo: Linking.createURL('/sign-in'), data: { full_name: fullName.trim(), role, department: department.trim() || null } },
+      options: {
+        emailRedirectTo: Linking.createURL('/sign-in'),
+        data: {
+          full_name: fullName.trim(),
+          role,
+          department: department.trim() || null,
+          student_number: (role === 'student' && number.trim()) || null,
+        },
+      },
     });
     setBusy(false);
     if (error) setError(authErrorMessage(error) ?? errorMessage(error));
@@ -51,26 +60,37 @@ export default function SignUp() {
       <Screen edges={[]}>
         <View style={{ gap: space.lg }}>
           <View style={{ gap: 6 }}>
-            <Label>I am a</Label>
+            <Label>I’m here to</Label>
             <Segmented
               options={[
-                { label: 'Student', value: 'student' },
-                { label: 'Lecturer', value: 'lecturer' },
+                { label: 'Learn', value: 'student' },
+                { label: 'Teach', value: 'lecturer' },
               ]}
               value={role}
               onChange={setRole}
             />
             {role === 'lecturer' ? (
               <T variant="small" tone="muted">
-                An admin approves lecturer accounts before you can create courses.
+                An admin approves teaching accounts before you can create courses.
               </T>
             ) : null}
           </View>
           {error ? <Banner tone="danger">{error}</Banner> : null}
           <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" />
           <Field label="Department" value={department} onChangeText={setDepartment} placeholder="Optional" />
+          {role === 'student' ? (
+            <Field
+              label="Matric or student number"
+              value={number}
+              onChangeText={setNumber}
+              placeholder="Optional"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={40}
+            />
+          ) : null}
           <Field
-            label="University email"
+            label="Email"
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -85,7 +105,12 @@ export default function SignUp() {
             autoComplete="new-password"
             hint={`At least ${MIN_PASSWORD} characters`}
           />
-          <Button title="Create account" onPress={submit} loading={busy} disabled={!fullName.trim() || !email.trim() || !password} />
+          <Button
+            title="Create account"
+            onPress={submit}
+            loading={busy}
+            disabled={!fullName.trim() || !email.trim() || !password}
+          />
         </View>
       </Screen>
     </KeyboardAvoidingView>

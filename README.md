@@ -21,18 +21,19 @@ At most universities, a class timetable lives in a PDF, a noticeboard or a class
 - See today's classes and the week ahead at a glance.
 - A reminder before each class, a day before each deadline, and a day and an hour before each exam. Reminders work offline.
 - An instant alert when a class is cancelled, moved or changes room.
-- Deadlines and an exam timetable in one place.
-- Check in to class by scanning a QR code.
+- Deadlines and an exam timetable in one place, with what to hand in and what to bring.
+- One tap to join a class held online.
+- Check in to class by scanning a QR code, and see how many classes you've attended.
 - Works without a connection: you always see your last saved timetable.
 
 **For lecturers**
-- Build a weekly timetable once.
+- Build a weekly timetable once, and add extra classes when you need them.
 - Change a single class or the whole series in a few taps. Every enrolled student is told automatically.
-- Post announcements, assignments and exams.
-- Take attendance with a short check-in window and a QR code.
+- Post announcements, assignments and exams. Moving a deadline or an exam alerts students too.
+- Take attendance with a short check-in window and a QR code, correct it by hand, and share a register of the whole course.
 
 **For the university**
-- Lecturer accounts are approved by an admin before they can manage courses.
+- Lecturer accounts are approved by an admin before they can manage courses, and approval can be withdrawn.
 - Sign-ups can be limited to the university's email domain.
 - Students only ever see their own courses, inbox and attendance.
 

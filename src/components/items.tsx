@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { dateTime, relative, time } from '@/lib/dates';
+import { placeOf } from '@/lib/link';
 import type { Assignment, ClassSession, Exam } from '@/lib/types';
 import { useNow } from '@/lib/useNow';
 import { cover, font, radius, space, usePalette } from '@/theme';
@@ -115,7 +116,7 @@ export function SessionRow({ s }: { s: ClassSession }) {
               {time(s.starts_at)} to {time(s.ends_at)}
             </T>
           }
-          sub={[KIND_LABEL[s.kind], s.location, s.note].filter(Boolean).join(', ')}
+          sub={[KIND_LABEL[s.kind], placeOf(s), s.note].filter(Boolean).join(', ')}
           trailing={
             cancelled ? (
               <Badge label="Cancelled" tone="danger" />
@@ -129,30 +130,51 @@ export function SessionRow({ s }: { s: ClassSession }) {
   );
 }
 
-export function AssignmentRow({ a, onPress }: { a: Assignment; onPress?: (() => void) | null }) {
+/** What a row says under its title, with the writer's own words in full when asked for. */
+function RowText({ line, body }: { line: string; body?: string | false }) {
+  return (
+    <>
+      <T variant="small" tone="secondary">
+        {line}
+      </T>
+      {body ? (
+        <T variant="small" style={{ marginTop: 4 }}>
+          {body}
+        </T>
+      ) : null}
+    </>
+  );
+}
+
+/** `full` is for the course's own page: the details are shown, and the course tag isn't needed. */
+export function AssignmentRow({ a, onPress, full }: { a: Assignment; onPress?: () => void; full?: boolean }) {
   const now = useNow();
   const due = new Date(a.due_at).getTime();
   const overdue = due < now;
   const soon = !overdue && due - now < 48 * 3600e3;
   return (
     <ListRow
-      onPress={onPress === undefined ? () => router.push(`/course/${a.course_id}`) : (onPress ?? undefined)}
-      leading={a.course?.code ? <CourseTag code={a.course.code} color={a.course.color} /> : null}
+      onPress={full ? onPress : () => router.push(`/course/${a.course_id}`)}
+      leading={!full && a.course?.code ? <CourseTag code={a.course.code} color={a.course.color} /> : null}
       title={a.title}
-      sub={`Due ${dateTime(a.due_at).replace(/^To/, 'to')}`}
+      sub={<RowText line={`Due ${dateTime(a.due_at).replace(/^To/, 'to')}`} body={full && a.description} />}
       trailing={<Badge label={overdue ? 'Past due' : relative(a.due_at)} tone={overdue ? 'danger' : soon ? 'strong' : 'neutral'} />}
     />
   );
 }
 
-export function ExamRow({ e, onPress }: { e: Exam; onPress?: (() => void) | null }) {
-  const seat = e.exam_seats?.[0]?.seat;
+export function ExamRow({ e, onPress, full }: { e: Exam; onPress?: () => void; full?: boolean }) {
   return (
     <ListRow
-      onPress={onPress === undefined ? () => router.push(`/course/${e.course_id}`) : (onPress ?? undefined)}
-      leading={e.course?.code ? <CourseTag code={e.course.code} color={e.course.color} /> : null}
+      onPress={full ? onPress : () => router.push(`/course/${e.course_id}`)}
+      leading={!full && e.course?.code ? <CourseTag code={e.course.code} color={e.course.color} /> : null}
       title={e.title}
-      sub={[`${dateTime(e.starts_at)}–${time(e.ends_at)}`, e.venue, seat && `Seat ${seat}`].filter(Boolean).join(', ')}
+      sub={
+        <RowText
+          line={[`${dateTime(e.starts_at)}–${time(e.ends_at)}`, e.venue].filter(Boolean).join(', ')}
+          body={full && e.instructions}
+        />
+      }
       trailing={<Badge label={relative(e.starts_at)} />}
     />
   );

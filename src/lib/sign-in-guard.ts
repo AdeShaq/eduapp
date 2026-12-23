@@ -71,6 +71,6 @@ export function authErrorMessage(e: AuthLikeError): string | null {
   if (e.code === 'invalid_credentials') return 'The email or password is wrong.';
   if (e.code === 'email_not_confirmed') return 'Confirm your email first. Check your inbox for the link.';
   if (e.code === 'weak_password') return e.message || 'Choose a stronger password.';
-  if (e.code === 'user_banned') return 'This account is disabled. Contact your university admin.';
+  if (e.code === 'user_banned') return 'This account is disabled. Contact your admin.';
   return null;
 }
