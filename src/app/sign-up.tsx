@@ -36,9 +36,7 @@ export default function SignUp() {
   if (done) {
     return (
       <Screen edges={[]}>
-        <Banner tone="accent">
-          Almost there. We sent a confirmation link to {email.trim()}. Open it, then sign in.
-        </Banner>
+        <Banner tone="plain">Almost there. We sent a confirmation link to {email.trim()}. Open it, then sign in.</Banner>
         <Button title="Back to sign in" onPress={() => goBack('/sign-in')} />
       </Screen>
     );
@@ -83,12 +81,7 @@ export default function SignUp() {
             autoComplete="new-password"
             hint="At least 8 characters"
           />
-          <Button
-            title="Create account"
-            onPress={submit}
-            loading={busy}
-            disabled={!fullName.trim() || !email.trim() || !password}
-          />
+          <Button title="Create account" onPress={submit} loading={busy} disabled={!fullName.trim() || !email.trim() || !password} />
         </View>
       </Screen>
     </KeyboardAvoidingView>

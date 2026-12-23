@@ -1,33 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 
-import { Banner, Button, CourseDot, Empty, Field, Header, List, ListRow, Screen, Section, text } from '@/components/ui';
+import { CodeInput } from '@/components/code-input';
+import { toast } from '@/components/toast';
+import { CourseStack } from '@/components/course-stack';
+import { Banner, Button, Empty, Header, Screen, Section, Skeleton, T } from '@/components/ui';
 import { canTeach, useMe } from '@/lib/auth';
 import { useCachedQuery } from '@/lib/cache';
 import { joinCourse, listCourses } from '@/lib/data';
 import { errorMessage } from '@/lib/supabase';
-import type { Course } from '@/lib/types';
-import { font, space, usePalette } from '@/theme';
-
-function CourseRow({ c, showLecturer }: { c: Course; showLecturer: boolean }) {
-  const p = usePalette();
-  return (
-    <ListRow
-      onPress={() => router.push(`/course/${c.id}`)}
-      leading={<CourseDot color={c.color} />}
-      title={
-        <Text style={[text.label, { color: p.text }]} numberOfLines={2}>
-          <Text style={{ fontFamily: font.monoMedium }}>{c.code}</Text>
-          {'  '}
-          {c.title}
-        </Text>
-      }
-      sub={[showLecturer ? c.lecturer?.full_name : null, c.semester].filter(Boolean).join(' · ') || undefined}
-      chevron
-    />
-  );
-}
+import { space } from '@/theme';
 
 export default function Courses() {
   const me = useMe();
@@ -43,6 +25,7 @@ export default function Courses() {
     try {
       const c = await joinCourse(code);
       setCode('');
+      toast(`You joined ${c.code}`);
       router.push(`/course/${c.id}`);
     } catch (e) {
       setError(errorMessage(e));
@@ -59,58 +42,42 @@ export default function Courses() {
       <Header
         title="Courses"
         sub={courses.data ? `${mine.length} ${teacher ? 'teaching' : 'enrolled'}` : undefined}
-        action={teacher ? <Button title="New" icon="add" kind="secondary" onPress={() => router.push('/course/new')} style={{ minHeight: 36 }} /> : null}
+        action={teacher ? <Button title="New" icon="add" onPress={() => router.push('/course/new')} style={{ minHeight: 44 }} /> : null}
       />
-
-      {me.role === 'student' ? (
-        <View style={{ gap: space.sm }}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm }}>
-            <View style={{ flex: 1 }}>
-              <Field
-                label="Join with a course code"
-                value={code}
-                onChangeText={(t) => setCode(t.toUpperCase())}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                maxLength={6}
-                placeholder="K7QM2X"
-                mono
-                onSubmitEditing={join}
-              />
-            </View>
-            <Button title="Join" onPress={join} loading={busy} disabled={code.trim().length !== 6} />
-          </View>
-          {error ? <Banner tone="danger">{error}</Banner> : null}
-        </View>
-      ) : null}
 
       {me.role === 'lecturer' && !me.lecturer_approved ? (
         <Banner>You can create courses once an admin approves your lecturer account</Banner>
       ) : null}
 
-      <Section title={teacher ? 'Teaching' : 'Enrolled'}>
-        {mine.length ? (
-          <List>
-            {mine.map((c) => (
-              <CourseRow key={c.id} c={c} showLecturer={!teacher} />
-            ))}
-          </List>
-        ) : courses.loading ? null : (
-          <Empty
-            icon="book-outline"
-            title={teacher ? 'No courses yet' : 'Not enrolled in any course'}
-            body={teacher ? 'Create one, add its weekly classes and share the join code' : me.role === 'student' ? 'Enter the code your lecturer gave you' : undefined}
-          />
-        )}
-      </Section>
+      {mine.length ? (
+        <CourseStack courses={mine} foot={(c) => (teacher ? c.semester : (c.lecturer?.full_name ?? c.semester))} />
+      ) : courses.loading ? (
+        <Skeleton height={96} />
+      ) : (
+        <Empty
+          title={teacher ? 'No courses yet' : 'Not enrolled in any course'}
+          body={
+            teacher
+              ? 'Create one, add its weekly classes and share the join code'
+              : me.role === 'student'
+                ? 'Join one below and its classes appear in your week'
+                : undefined
+          }
+        />
+      )}
+
+      {me.role === 'student' ? (
+        <Section title="Join a course">
+          <T tone="secondary">Type the 6-character code from your lecturer</T>
+          <CodeInput label="Course code" value={code} onChange={setCode} onSubmit={join} />
+          {error ? <Banner tone="danger">{error}</Banner> : null}
+          <Button title="Join course" onPress={join} loading={busy} disabled={code.length !== 6} containerStyle={{ marginTop: space.xs }} />
+        </Section>
+      ) : null}
 
       {others.length ? (
         <Section title="All courses">
-          <List>
-            {others.map((c) => (
-              <CourseRow key={c.id} c={c} showLecturer />
-            ))}
-          </List>
+          <CourseStack courses={others} foot={(c) => c.lecturer?.full_name ?? null} />
         </Section>
       ) : null}
     </Screen>
