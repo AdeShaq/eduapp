@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><style>@font-face{font-family:G;src:url(fonts/specialgothic.ttf);font-weight:400 700}*{margin:0}</style><canvas id=c width=1600 height=1600></canvas><script>
+document.fonts.load('700 200px G').then(()=>{const g=c.getContext('2d'),r=Math.random;g.fillStyle='#F3F0E4';g.fillRect(0,0,1600,1600);g.translate(800,800);
+for(let i=0;i<60;i++){g.save();g.rotate(i*Math.PI/30);g.fillStyle='#161616';i%5?g.fillRect(-3,-748,6,34):g.fillRect(-11,-748,22,58);g.restore()}
+g.lineWidth=4;g.strokeStyle='#161616';for(const R of[748,714]){g.beginPath();g.arc(0,0,R,0,7);g.stroke()}
+g.fillStyle='#161616';g.font='700 205px G';g.textAlign='center';g.textBaseline='alphabetic';g.letterSpacing='-10px';for(let i=1;i<=12;i++){const a=i*Math.PI/6;g.fillText(i,548*Math.sin(a)-5,-548*Math.cos(a)+72)}
+g.save();g.translate(0,-235);g.scale(.95,.95);g.translate(-50,-50);g.fillStyle='#2B45E0';g.fill(new Path2D("M34 0H66A10 10 0 0 1 75.6 7.1L99.5 87A10 10 0 0 1 90 100H78A10 10 0 0 1 68.4 92.9L50 30L31.6 92.9A10 10 0 0 1 22 100H10A10 10 0 0 1 .5 87L24.4 7.1A10 10 0 0 1 34 0Z"));g.beginPath();g.roundRect(13,55,74,22,9);g.fill();g.restore()})
+</script>

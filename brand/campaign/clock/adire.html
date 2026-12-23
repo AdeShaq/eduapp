@@ -1,0 +1,15 @@
+<!doctype html><style>*{margin:0}</style><canvas id=c width=3000 height=3000></canvas><script>
+// Hand-painted resist cloth in the spirit of adire eleko: a grid of squares, each filled with a motif in uneven pale line.
+const g=c.getContext('2d');let q=7;const R=()=>(q=q*16807%2147483647)/2147483647,J=a=>(R()-.5)*a;g.fillStyle='#1B2FBE';g.fillRect(0,0,3000,3000);
+for(let i=0;i<900;i++){g.globalAlpha=.05;g.fillStyle=R()<.5?'#0C1A80':'#4A62F0';g.beginPath();g.arc(R()*3000,R()*3000,40+R()*190,0,7);g.fill()}
+g.lineCap='round';const line=(P,w)=>{for(let k=0;k<P.length-1;k++){const[a,b]=[P[k],P[k+1]],n=Math.max(2,Math.hypot(b[0]-a[0],b[1]-a[1])/5);for(let i=0;i<=n;i++){const t=i/n;g.globalAlpha=.55+.4*R();g.fillStyle='#BCC7F6';g.beginPath();g.arc(a[0]+(b[0]-a[0])*t+J(3.5),a[1]+(b[1]-a[1])*t+J(3.5),w*(.4+R()*.22),0,7);g.fill()}}};
+const arc=(x,y,r,a,b,w)=>line([...Array(26)].map((_,i)=>{const t=a+(b-a)*i/25;return[x+r*Math.cos(t),y+r*Math.sin(t)]}),w),S=375;
+const M=[(x,y)=>{for(let k=1;k<5;k++)arc(x,y,k*36,0,6.3,11);for(let i=0;i<12;i++)line([[x+158*Math.cos(i*.5236),y+158*Math.sin(i*.5236)],[x+163*Math.cos(i*.5236),y+163*Math.sin(i*.5236)]],24)},
+(x,y)=>{for(let k=-4;k<=4;k++)line([[x-150,y+k*34],[x-75,y+k*34+J(4)-16],[x,y+k*34],[x+75,y+k*34-16],[x+150,y+k*34]],10)},
+(x,y)=>{for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)line([[x+i*46,y+j*46],[x+i*46+6,y+j*46]],(i+j)%2?15:27)},
+(x,y)=>{line([[x-120,y+140],[x-40,y-140],[x+40,y-140],[x+120,y+140]],30);line([[x-105,y+40],[x+105,y+40]],34)},
+(x,y)=>{for(let k=0;k<8;k++){const a=k*Math.PI/4;line([[x,y],[x+150*Math.cos(a),y+150*Math.sin(a)]],12);arc(x+105*Math.cos(a),y+105*Math.sin(a),34,0,6.3,9)}},
+(x,y)=>{for(let k=0;k<5;k++)line([[x-k*34,y-150+k*0],[x-150,y-k*34]].map(p=>p),0);for(let k=1;k<5;k++)line([[x,y-k*38],[x+k*38,y],[x,y+k*38],[x-k*38,y],[x,y-k*38]],12)}];
+for(let i=0;i<8;i++)for(let j=0;j<8;j++)M[(i*2+j*5+(i*j)%3)%6](S*(i+.5),S*(j+.5));
+for(let k=0;k<=8;k++)for(const o of[-9,9]){line([[k*S+o,0],[k*S+o,3000]],8);line([[0,k*S+o],[3000,k*S+o]],8)}
+</script>
