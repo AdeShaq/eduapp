@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { invalidate } from './cache';
 import { sessionsBetween, upcomingAssignments, upcomingExams } from './data';
@@ -13,6 +13,7 @@ function openFromData(data: Record<string, unknown> | undefined) {
   if (!data) return;
   if (typeof data.session_id === 'string') router.push(`/session/${data.session_id}`);
   else if (typeof data.course_id === 'string') router.push(`/course/${data.course_id}`);
+  else if (data.screen === 'admin') router.push('/admin');
   else router.push('/inbox');
 }
 
@@ -35,7 +36,12 @@ export function useLiveUpdates(profile: Profile) {
       )
       .on('postgres_changes', { event: '*', schema: 'public', table: 'class_sessions' }, () => invalidate())
       .subscribe();
+    // Changes made while the app was in the background are not sent again.
+    const back = AppState.addEventListener('change', (state) => {
+      if (state === 'active') invalidate();
+    });
     return () => {
+      back.remove();
       supabase.removeChannel(channel);
     };
   }, [profile.id]);
@@ -79,7 +85,11 @@ export function useLiveUpdates(profile: Profile) {
         timer = setTimeout(sync, 2000);
       })
       .subscribe();
+    const back = AppState.addEventListener('change', (state) => {
+      if (state === 'active') sync();
+    });
     return () => {
+      back.remove();
       clearTimeout(timer);
       supabase.removeChannel(channel);
     };

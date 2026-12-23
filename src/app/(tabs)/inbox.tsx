@@ -24,6 +24,7 @@ function open(item: InboxItem) {
   if (!item.read_at) markRead(item.id).catch(() => {});
   if (item.data.session_id) router.push(`/session/${item.data.session_id}`);
   else if (item.data.course_id) router.push(`/course/${item.data.course_id}`);
+  else if (item.data.screen === 'admin') router.push('/admin');
 }
 
 function Item({ n }: { n: InboxItem }) {
