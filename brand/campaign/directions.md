@@ -1,0 +1,2 @@
+- 2026-12-23, Attenda: the corrected notice preferred (refs 36, 38, 47; round 2). Turned down in round 1: clean 3D hall, desk and campus ("AI-ish, sloppy, generic").
+- 2026-12-23, Attenda concepts: eight campus objects corrected by one orange strip (refs 5, 8, 36, 38, 60, 61). Dropped: signpost (same message as the empty hall), faded office-door note (mocks lecturers). Awaiting the pick.
