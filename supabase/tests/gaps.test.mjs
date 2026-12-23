@@ -51,6 +51,12 @@ async function signUp(key, meta = {}) {
   ids[key] = rows[0].id;
 }
 
+/** As if the password was typed this many minutes ago. */
+const passwordTyped = (minutes) =>
+  db.query(`select set_config('request.jwt.claims', $1, false)`, [
+    JSON.stringify({ amr: [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - minutes * 60 }] }),
+  ]);
+
 /** What a write put in someone's inbox. */
 async function news(user, run) {
   const count = async () => (await as(user, 'select count(*)::int n from notifications'))[0].n;
@@ -227,6 +233,10 @@ describe('approvals', () => {
 
 describe('deleting', () => {
   test('a student can delete their account; a lecturer with courses and an admin cannot', async () => {
+    await assert.rejects(as('amy', 'select delete_account()'), /password again/);
+    await passwordTyped(11);
+    await assert.rejects(as('amy', 'select delete_account()'), /password again/);
+    await passwordTyped(1);
     await assert.rejects(as('lee', 'select delete_account()'), /still have courses/);
     await assert.rejects(as('admin', 'select delete_account()'), /Admin accounts/);
     await as('lee', 'select mark_attendance($1, $2, true)', [ids.session, ids.amy]);

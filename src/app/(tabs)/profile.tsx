@@ -5,13 +5,13 @@ import { Platform, View } from 'react-native';
 import { IdCard } from '@/components/id-card';
 import { ReminderSlider } from '@/components/reminder-slider';
 import { toast } from '@/components/toast';
-import { Button, Card, Empty, Field, List, ListRow, Screen, Section } from '@/components/ui';
+import { Banner, Button, Card, Empty, Field, List, ListRow, Screen, Section } from '@/components/ui';
 import { useAuth, useMe } from '@/lib/auth';
 import { clearCache } from '@/lib/cache';
-import { confirm } from '@/lib/confirm';
 import { deleteAccount, updateProfile } from '@/lib/data';
 import { pushIsOn, registerForPush, sendSampleAlert, unregisterPush } from '@/lib/notifications';
-import { errorMessage } from '@/lib/supabase';
+import { authErrorMessage, formatWait, isWrongPassword, lockRemaining, recordFailure, recordSuccess } from '@/lib/sign-in-guard';
+import { errorMessage, supabase } from '@/lib/supabase';
 import { space } from '@/theme';
 
 export default function Profile() {
@@ -20,6 +20,9 @@ export default function Profile() {
   const [name, setName] = useState(me.full_name);
   const [department, setDepartment] = useState(me.department ?? '');
   const [number, setNumber] = useState(me.student_number ?? '');
+  // Undefined until they ask to delete the account.
+  const [password, setPassword] = useState<string>();
+  const [deleting, setDeleting] = useState(false);
   // Undefined while checking.
   const [push, setPush] = useState<boolean | undefined>(undefined);
   useEffect(() => {
@@ -61,21 +64,29 @@ export default function Profile() {
     await signOut();
   }
 
-  const remove = () =>
-    confirm(
-      'Delete your account?',
-      'Your profile, courses joined, attendance and inbox are deleted for good. This can’t be undone.',
-      'Delete account',
-      async () => {
-        try {
-          await deleteAccount();
-        } catch (e) {
-          toast(errorMessage(e), 'bad');
-          return;
-        }
-        await out();
-      },
-    );
+  async function remove() {
+    if (!password) return;
+    setDeleting(true);
+    try {
+      // Wrong passwords here count with the ones on the sign-in screen.
+      const wait = await lockRemaining();
+      if (wait) throw new Error(`Too many wrong passwords. Try again in ${formatWait(wait)}.`);
+      // The database only deletes an account whose password was typed in the last few minutes.
+      const { error } = await supabase.auth.signInWithPassword({ email: session!.user.email!, password });
+      if (isWrongPassword(error)) {
+        await recordFailure();
+        throw new Error('That password is wrong.');
+      }
+      if (error) throw new Error(authErrorMessage(error) ?? errorMessage(error));
+      await recordSuccess();
+      await deleteAccount();
+    } catch (e) {
+      toast(errorMessage(e), 'bad');
+      setDeleting(false);
+      return;
+    }
+    await out();
+  }
 
   const pending = me.role === 'lecturer' && !me.lecturer_approved;
   const roleLabel = { student: 'Student', lecturer: pending ? 'Teaching, pending' : 'Teaching', admin: 'Admin' }[me.role];
@@ -158,10 +169,29 @@ export default function Profile() {
 
       <View>
         <Button title="Sign out" kind="secondary" onPress={out} />
-        {me.role !== 'admin' ? (
-          <Button title="Delete account" kind="ghost" onPress={remove} containerStyle={{ marginTop: space.md }} />
+        {me.role !== 'admin' && password === undefined ? (
+          <Button title="Delete account" kind="ghost" onPress={() => setPassword('')} containerStyle={{ marginTop: space.md }} />
         ) : null}
       </View>
+
+      {password !== undefined ? (
+        <Section title="Delete your account">
+          <Card>
+            <Banner tone="danger">
+              Your profile, attendance and inbox are deleted for good, and you leave every course. This can’t be undone.
+            </Banner>
+            <Field
+              label="Your password"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete="current-password"
+            />
+            <Button title="Delete for good" kind="danger" loading={deleting} disabled={!password} onPress={remove} />
+            <Button title="Keep my account" kind="secondary" onPress={() => setPassword(undefined)} />
+          </Card>
+        </Section>
+      ) : null}
     </Screen>
   );
 }

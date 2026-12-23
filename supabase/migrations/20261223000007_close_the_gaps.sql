@@ -473,14 +473,25 @@ create trigger profiles_lecturer_approved
   execute function public.on_lecturer_account();
 
 -- ---------------------------------------------------------------------------
--- Deleting your own account, and everything held about you.
+-- Deleting your own account, and everything held about you. Only within 10
+-- minutes of typing the password, so a phone left unlocked is not enough.
+-- `amr` is Supabase's signed record of how and when the session signed in.
 -- ---------------------------------------------------------------------------
 
 create function public.delete_account()
 returns void language plpgsql security definer set search_path = public as $$
+declare
+  claims jsonb := nullif(current_setting('request.jwt.claims', true), '')::jsonb;
 begin
   if auth.uid() is null then
     raise exception 'Not signed in';
+  end if;
+  if not exists (
+    select 1 from jsonb_array_elements(coalesce(claims -> 'amr', '[]'::jsonb)) as m
+    where m ->> 'method' = 'password'
+      and to_timestamp((m ->> 'timestamp')::double precision) > now() - interval '10 minutes'
+  ) then
+    raise exception 'Type your password again to delete your account.';
   end if;
   if public.is_admin() then
     raise exception 'Admin accounts can’t be deleted in the app.';
