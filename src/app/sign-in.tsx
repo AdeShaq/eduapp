@@ -86,7 +86,7 @@ export default function SignIn() {
             <Logo size={64} />
             <Enter index={2} style={{ gap: 4 }}>
               <T variant="title" color="#FFFFFF" style={{ fontSize: 72, lineHeight: 72 }}>
-                EduAPP
+                Attenda
               </T>
               <T color="#FFFFFF" style={{ fontSize: 18, lineHeight: 25 }}>
                 Every class, every change, in your pocket

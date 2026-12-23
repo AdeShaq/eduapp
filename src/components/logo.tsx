@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 /** Half of the splash picture is the mark; the rest is room for its shadow. */
 const ROOM = 1024 / 560;
 
-/** The EduAPP mark, the same solid piece as on the icon. It is set down onto whatever it is on. */
+/** The Attenda mark, the same solid piece as on the icon. It is set down onto whatever it is on. */
 export function Logo({ size = 56 }: { size?: number }) {
   const reduced = useReducedMotion();
   const t = useSharedValue(reduced ? 1 : 0);
@@ -14,7 +14,7 @@ export function Logo({ size = 56 }: { size?: number }) {
   }, [reduced, t]);
   const style = useAnimatedStyle(() => ({ opacity: Math.min(1, t.get() * 3), transform: [{ scale: 1.35 - t.get() * 0.35 }] }));
   return (
-    <Animated.View accessible accessibilityLabel="EduAPP" style={[{ width: size, height: size }, style]}>
+    <Animated.View accessible accessibilityLabel="Attenda" style={[{ width: size, height: size }, style]}>
       <Image
         source={require('../../assets/images/splash-icon.png')}
         style={{ width: size * ROOM, height: size * ROOM, margin: (-size * (ROOM - 1)) / 2 }}

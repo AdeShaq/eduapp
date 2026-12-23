@@ -77,7 +77,7 @@ function MissingConfig() {
   const p = usePalette();
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12, backgroundColor: p.bg }}>
-      <T variant="title">EduAPP</T>
+      <T variant="title">Attenda</T>
       <Banner tone="danger">
         Supabase isn’t configured. Copy .env.example to .env, add your project URL and anon key, then restart Expo.
       </Banner>

@@ -97,7 +97,7 @@ export default function Profile() {
 
       <Section title="Notifications">
         {Platform.OS === 'web' ? (
-          <Empty title="Alerts arrive on your phone" body="Open EduAPP on your phone to turn them on" />
+          <Empty title="Alerts arrive on your phone" body="Open Attenda on your phone to turn them on" />
         ) : (
           <List>
             <ListRow
@@ -164,7 +164,7 @@ export default function Profile() {
       ) : null}
 
       <List>
-        <ListRow title="How EduAPP works" sub="A quick look at the main ideas" onPress={() => router.push('/welcome')} chevron />
+        <ListRow title="How Attenda works" sub="A quick look at the main ideas" onPress={() => router.push('/welcome')} chevron />
       </List>
 
       <View>

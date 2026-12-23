@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "EduAPP",
+    "name": "Attenda",
     "slug": "eduapp",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -48,7 +48,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "EduAPP uses the camera to scan attendance QR codes in class.",
+          "cameraPermission": "Attenda uses the camera to scan attendance QR codes in class.",
           "recordAudioAndroid": false
         }
       ]

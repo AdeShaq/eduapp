@@ -5,7 +5,7 @@ import type { ClassSession, Course } from './types';
 export type CodeKind = 'join' | 'checkin';
 export type Redeemed = { kind: 'join'; course: Course } | { kind: 'checkin'; session: ClassSession };
 
-/** What a QR code holds: a link, so a phone's own camera app can open EduAPP with the code filled in. */
+/** What a QR code holds: a link, so a phone's own camera app can open Attenda with the code filled in. */
 export const codeLink = (kind: CodeKind, code: string) => `eduapp://check-in?${kind === 'join' ? 'for=join&' : ''}code=${code}`;
 
 /** Reads a scanned QR code. Null when it isn't one of ours. */

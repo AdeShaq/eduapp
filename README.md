@@ -1,8 +1,8 @@
-# EduAPP
+# Attenda
 
 **Your class timetable, and every change to it, in your pocket.**
 
-EduAPP is a mobile-first timetable and notification app for university students and lecturers. Students always know where their next class is, and hear about a cancellation or room change the moment it happens, not after they've walked across campus.
+Attenda is a mobile-first timetable and notification app for university students and lecturers. Students always know where their next class is, and hear about a cancellation or room change the moment it happens, not after they've walked across campus.
 
 **Status:** V1 built, preparing for release
 
