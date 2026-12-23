@@ -44,6 +44,21 @@ export function WhenField({
   );
 }
 
+/** For a class held online: the meeting link students tap to join. */
+export function LinkField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <Field
+      label="Online link"
+      value={value}
+      onChangeText={onChange}
+      placeholder="Zoom, Meet or Teams link (optional)"
+      autoCapitalize="none"
+      autoCorrect={false}
+      keyboardType="url"
+    />
+  );
+}
+
 /** Wraps a submit handler with busy and error state. */
 export function useSubmit(fn: () => Promise<void>) {
   const [busy, setBusy] = useState(false);

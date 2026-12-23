@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 
 import { removePushToken, savePushToken } from './data';
 import { time } from './dates';
+import { placeOf } from './link';
 import type { Assignment, ClassSession, Exam } from './types';
 
 const native = Platform.OS === 'ios' || Platform.OS === 'android';
@@ -103,7 +104,7 @@ export function buildReminders(
     out.push({
       at,
       title: `${s.course?.code ?? 'Class'} in ${minutesBefore} min`,
-      body: `${s.kind[0].toUpperCase()}${s.kind.slice(1)} at ${time(s.starts_at)}${s.location ? ` · ${s.location}` : ''}`,
+      body: `${s.kind[0].toUpperCase()}${s.kind.slice(1)} at ${time(s.starts_at)}${placeOf(s) ? ` · ${placeOf(s)}` : ''}`,
       data: { session_id: s.id },
     });
   }
@@ -117,19 +118,17 @@ export function buildReminders(
   }
   for (const e of exams) {
     const start = new Date(e.starts_at).getTime();
-    const seat = e.exam_seats?.[0]?.seat;
-    const where = [e.venue, seat && `seat ${seat}`].filter(Boolean).join(', ');
     out.push(
       {
         at: new Date(start - 24 * 3600e3),
         title: `${e.course?.code ?? ''} exam tomorrow`.trim(),
-        body: `${e.title} at ${time(e.starts_at)}${where ? ` · ${where}` : ''}`,
+        body: `${e.title} at ${time(e.starts_at)}${e.venue ? ` · ${e.venue}` : ''}`,
         data: { course_id: e.course_id },
       },
       {
         at: new Date(start - 3600e3),
         title: `${e.course?.code ?? ''} exam in 1 hour`.trim(),
-        body: `${e.title}${where ? ` · ${where}` : ''}`,
+        body: `${e.title}${e.venue ? ` · ${e.venue}` : ''}`,
         data: { course_id: e.course_id },
       },
     );

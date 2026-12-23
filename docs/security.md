@@ -19,7 +19,10 @@ The app talks to the database directly, so the database is what enforces access.
 - You can see your own profile, your lecturers' or students' profiles, and nobody else's. Admins see everyone.
 - Column privileges stop a caller from setting fields the server owns: a course's owner and join code, who wrote an announcement, attendance codes, and the text of an alert.
 - Withdrawing a lecturer's approval takes away control of their courses at once.
-- Every function's `EXECUTE` is revoked by default. The app can call only `join_course`, `check_in` and `update_series`; the yes/no helpers used by policies only answer about the caller's own access.
+- Every function's `EXECUTE` is revoked by default. The app can call only `join_course`, `check_in`, `update_series`, `remove_series`, `course_register`, `mark_attendance`, `list_lecturers` and `delete_account`, and each checks who is calling; the yes/no helpers used by policies only answer about the caller's own access.
+- `course_register` gives a student only their own line. `list_lecturers` is the one place email addresses are shown, and only to admins.
+- `delete_account` removes the caller's own account and everything held about them. It works only within 10 minutes of typing the password. Admins, and lecturers who still have courses, are refused.
+- Class links must start with `https://`; the database refuses anything else.
 - `join_course` and `check_in` record each wrong code; after 10 in 10 minutes the account must wait.
 - `app_config` and `code_attempts` have no policies on purpose: only the database reads them.
 

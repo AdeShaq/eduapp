@@ -73,8 +73,8 @@ export default function CheckIn() {
       <Form>
         <T tone="secondary">
           {joining
-            ? 'Scan your lecturer’s course QR code, or type the 6-character code.'
-            : 'Scan the QR code on the lecturer’s screen, or type the 6-character code.'}
+            ? 'Scan the course QR code, or type the 6-character code.'
+            : 'Scan the QR code shown in class, or type the 6-character code.'}
         </T>
         {error ? <Banner tone="danger">{error}</Banner> : null}
         {Platform.OS !== 'web' ? (

@@ -99,13 +99,13 @@ export default function SignIn() {
             {error ? <Banner tone="danger">{error}</Banner> : null}
             {notice ? <Banner tone="plain">{notice}</Banner> : null}
             <Field
-              label="University email"
+              label="Email"
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
-              placeholder="you@university.edu"
+              placeholder="you@example.com"
             />
             <Field
               label="Password"

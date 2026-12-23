@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInLeft } from 'react-native-reanimated';
 
 import { isSameDay, startOfDay, time } from '@/lib/dates';
+import { placeOf } from '@/lib/link';
 import type { ClassSession, Exam } from '@/lib/types';
 import { cover, font, radius, usePalette } from '@/theme';
 
@@ -35,7 +36,7 @@ export function blocksFrom(sessions: ClassSession[], exams: Exam[] = []): Block[
       end: new Date(s.ends_at).getTime(),
       code: s.course?.code ?? '',
       title: s.course?.title ?? '',
-      location: s.location,
+      location: placeOf(s),
       color: s.course?.color ?? '#737373',
       status: s.status,
       href: `/session/${s.id}`,

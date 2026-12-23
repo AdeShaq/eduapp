@@ -10,7 +10,9 @@ import type {
   Course,
   Exam,
   InboxItem,
+  LecturerAccount,
   Profile,
+  Register,
   SessionKind,
   SessionStatus,
 } from './types';
@@ -99,7 +101,7 @@ export const upcomingAssignments = (courseId?: string) => {
 export const upcomingExams = (courseId?: string) => {
   let q = supabase
     .from('exams')
-    .select('*, course:courses(code, title, color), exam_seats(seat)')
+    .select('*, course:courses(code, title, color)')
     .gte('ends_at', new Date().toISOString())
     .order('starts_at');
   if (courseId) q = q.eq('course_id', courseId);
@@ -150,10 +152,14 @@ export const myAttendance = async (sessionId: string, userId: string) => {
   return rows[0] ?? null;
 };
 
-export const pendingLecturers = () =>
-  must<Profile[]>(
-    supabase.from('profiles').select('*').eq('role', 'lecturer').eq('lecturer_approved', false).order('created_at'),
-  );
+export const listLecturers = () => must<LecturerAccount[]>(supabase.rpc('list_lecturers'));
+
+/** Everyone in the course for whoever runs it; a student gets only their own line. */
+export const courseRegister = (courseId: string) => must<Register>(supabase.rpc('course_register', { p_course: courseId }));
+
+export const getAssignment = (id: string) => must<Assignment>(supabase.from('assignments').select('*').eq('id', id).single());
+
+export const getExam = (id: string) => must<Exam>(supabase.from('exams').select('*').eq('id', id).single());
 
 // ---- Writes ----------------------------------------------------------------
 
@@ -173,6 +179,19 @@ export const createCourse = (input: { code: string; title: string; semester: str
       .single(),
   );
 
+export const updateCourse = (id: string, input: { code: string; title: string; semester: string; color: string }) =>
+  write(
+    supabase
+      .from('courses')
+      .update({
+        code: input.code.trim().toUpperCase(),
+        title: input.title.trim(),
+        semester: input.semester.trim() || null,
+        color: input.color,
+      })
+      .eq('id', id),
+  );
+
 // The server answers a wrong code with an empty row, not an error, so that the wrong try stays counted.
 const found = <T extends { id: string }>(row: T | null) => (row?.id ? row : null);
 
@@ -190,6 +209,7 @@ export const addSeries = (input: {
   startTime: string;
   endTime: string;
   location: string;
+  link: string | null;
   startsOn: string;
   endsOn: string;
 }) =>
@@ -201,6 +221,7 @@ export const addSeries = (input: {
       start_time: input.startTime,
       end_time: input.endTime,
       location: input.location.trim(),
+      link: input.link,
       starts_on: input.startsOn,
       ends_on: input.endsOn,
       timezone: deviceTimezone(),
@@ -209,12 +230,14 @@ export const addSeries = (input: {
 
 export const updateSession = (
   id: string,
-  patch: Partial<{ status: SessionStatus; location: string; starts_at: string; ends_at: string; note: string | null }>,
+  patch: Partial<{ status: SessionStatus; location: string; link: string | null; starts_at: string; ends_at: string; note: string | null }>,
 ) => write(supabase.from('class_sessions').update(patch).eq('id', id));
 
 export const updateSeries = (input: {
   seriesId: string;
   location?: string;
+  /** Leave out to keep the link; '' takes it off. */
+  link?: string;
   startTime?: string;
   endTime?: string;
   cancel?: boolean;
@@ -228,8 +251,11 @@ export const updateSeries = (input: {
       p_end_time: input.endTime ?? null,
       p_cancel: input.cancel ?? false,
       p_note: input.note ?? null,
+      p_link: input.link ?? null,
     }),
   );
+
+export const removeSeries = (seriesId: string) => write<number>(supabase.rpc('remove_series', { p_series: seriesId }));
 
 export const postAnnouncement = (courseId: string, title: string, body: string) =>
   write(supabase.from('announcements').insert({ course_id: courseId, title: title.trim(), body: body.trim() }));
@@ -241,19 +267,29 @@ export const addAssignment = (courseId: string, title: string, description: stri
       .insert({ course_id: courseId, title: title.trim(), description: description.trim(), due_at: dueAt.toISOString() }),
   );
 
+export const updateAssignment = (id: string, title: string, description: string, dueAt: Date) =>
+  write(
+    supabase
+      .from('assignments')
+      .update({ title: title.trim(), description: description.trim(), due_at: dueAt.toISOString() })
+      .eq('id', id),
+  );
+
 export const deleteAssignment = (id: string) => write(supabase.from('assignments').delete().eq('id', id));
 
-export const addExam = (input: { courseId: string; title: string; startsAt: Date; endsAt: Date; venue: string; instructions: string }) =>
-  write(
-    supabase.from('exams').insert({
-      course_id: input.courseId,
-      title: input.title.trim(),
-      starts_at: input.startsAt.toISOString(),
-      ends_at: input.endsAt.toISOString(),
-      venue: input.venue.trim(),
-      instructions: input.instructions.trim(),
-    }),
-  );
+type ExamInput = { title: string; startsAt: Date; endsAt: Date; venue: string; instructions: string };
+const examRow = (input: ExamInput) => ({
+  title: input.title.trim(),
+  starts_at: input.startsAt.toISOString(),
+  ends_at: input.endsAt.toISOString(),
+  venue: input.venue.trim(),
+  instructions: input.instructions.trim(),
+});
+
+export const addExam = (courseId: string, input: ExamInput) =>
+  write(supabase.from('exams').insert({ course_id: courseId, ...examRow(input) }));
+
+export const updateExam = (id: string, input: ExamInput) => write(supabase.from('exams').update(examRow(input)).eq('id', id));
 
 export const deleteExam = (id: string) => write(supabase.from('exams').delete().eq('id', id));
 
@@ -269,6 +305,9 @@ export const openAttendance = (sessionId: string, minutes: number) =>
 export const closeAttendance = (windowId: string) =>
   write(supabase.from('attendance_windows').update({ closes_at: new Date().toISOString() }).eq('id', windowId));
 
+export const markAttendance = (sessionId: string, studentId: string, present: boolean) =>
+  write(supabase.rpc('mark_attendance', { p_session: sessionId, p_student: studentId, p_present: present }));
+
 export const checkIn = async (code: string) => found(await write<ClassSession | null>(supabase.rpc('check_in', { p_code: code })));
 
 export const markRead = (id: string) =>
@@ -277,11 +316,15 @@ export const markRead = (id: string) =>
 export const markAllRead = () =>
   write(supabase.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null));
 
-export const updateProfile = (id: string, patch: Partial<Pick<Profile, 'full_name' | 'department' | 'reminder_minutes'>>) =>
+export const updateProfile = (id: string, patch: Partial<Pick<Profile, 'full_name' | 'department' | 'student_number' | 'reminder_minutes'>>) =>
   write(supabase.from('profiles').update(patch).eq('id', id));
 
-export const approveLecturer = (id: string) =>
-  write(supabase.from('profiles').update({ lecturer_approved: true }).eq('id', id));
+export const setLecturerApproved = (id: string, approved: boolean) =>
+  write(supabase.from('profiles').update({ lecturer_approved: approved }).eq('id', id));
+
+export const makeStudent = (id: string) => write(supabase.from('profiles').update({ role: 'student' }).eq('id', id));
+
+export const deleteAccount = () => must(supabase.rpc('delete_account'));
 
 export const savePushToken = (userId: string, token: string) =>
   must(

@@ -106,12 +106,12 @@ const STUDENT: Page[] = [
   {
     art: <MoveDemo />,
     title: 'Moved? You know first',
-    body: 'When a lecturer changes the time or the room, your phone tells you and the card updates itself.',
+    body: 'When the time or the room changes, your phone tells you and the card updates itself.',
   },
   {
     art: <CodeDemo />,
     title: 'Six characters get you in',
-    body: 'One code from your lecturer joins the course. Another, shown in class, marks you present.',
+    body: 'One code joins the course. Another, shown in class, marks you present.',
   },
 ];
 
@@ -119,7 +119,7 @@ const TEACHER: Page[] = [
   {
     art: <DeckDemo />,
     title: 'Your day is a deck of cards',
-    body: 'Add each weekly class once and the whole semester is dealt out, for you and your students.',
+    body: 'Add each weekly class once and every week is dealt out, for you and your students.',
   },
   {
     art: <MoveDemo />,

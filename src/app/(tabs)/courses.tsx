@@ -53,7 +53,7 @@ export default function Courses() {
       />
 
       {me.role === 'lecturer' && !me.lecturer_approved ? (
-        <Banner>You can create courses once an admin approves your lecturer account</Banner>
+        <Banner>You can create courses once an admin approves your account</Banner>
       ) : null}
 
       {mine.length ? (
@@ -75,7 +75,7 @@ export default function Courses() {
 
       {me.role === 'student' ? (
         <Section title="Join a course">
-          <T tone="secondary">Type the 6-character code from your lecturer, or scan their QR code</T>
+          <T tone="secondary">Type the 6-character course code, or scan its QR code</T>
           <CodeInput label="Course code" value={code} onChange={setCode} onSubmit={join} />
           {error ? <Banner tone="danger">{error}</Banner> : null}
           <Button title="Join course" onPress={join} loading={busy} disabled={code.length !== 6} containerStyle={{ marginTop: space.xs }} />

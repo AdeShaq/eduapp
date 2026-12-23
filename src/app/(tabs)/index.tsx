@@ -12,6 +12,7 @@ import { useCachedQuery } from '@/lib/cache';
 import { sessionsBetween, upcomingAssignments, upcomingExams } from '@/lib/data';
 import { addDays, isoDate, isSameDay, startOfDay } from '@/lib/dates';
 import type { ClassSession } from '@/lib/types';
+import { openLink } from '@/lib/link';
 import { useNow } from '@/lib/useNow';
 import { space } from '@/theme';
 
@@ -44,6 +45,8 @@ export default function Today() {
   const examsSoon = (exams.data ?? []).filter((e) => new Date(e.starts_at).getTime() < now + 21 * 24 * 3600e3);
   const cancelledToday = todays.filter((s) => s.status === 'cancelled').length;
   const teacher = canTeach(me);
+  const soon = deck.length > 0 && new Date(deck[0].starts_at).getTime() - now < 15 * 60e3;
+  const joinLink = soon ? deck[0].link : null;
 
   const refreshing = sessions.refreshing || assignments.refreshing || exams.refreshing;
   const refresh = () => [sessions, assignments, exams].forEach((q) => q.refresh());
@@ -68,15 +71,22 @@ export default function Today() {
 
       {sessions.offline && sessions.data ? <Banner>Offline. Showing the timetable saved on this phone</Banner> : null}
       {me.role === 'lecturer' && !me.lecturer_approved ? (
-        <Banner>Your lecturer account is waiting for an admin to approve it. You can look around until then</Banner>
+        <Banner>Your teaching account is waiting for an admin to approve it. You can look around until then</Banner>
       ) : null}
 
       {deck.length ? (
         <View style={{ gap: space.lg }}>
           {/* A class that starts or ends reshuffles the day, so the deck starts again from the top. */}
           <ClassDeck key={deck.map((d) => d.id).join()} sessions={deck} hrefOf={(i) => `/session/${deck[i].id}`} />
-          {me.role === 'student' && new Date(deck[0].starts_at).getTime() - now < 15 * 60e3 ? (
-            <Button title={`Check in to ${deck[0].course?.code ?? 'class'}`} onPress={() => router.push('/check-in')} />
+          {joinLink ? (
+            <Button title={`Join ${deck[0].course?.code ?? 'class'} online`} icon="videocam-outline" onPress={() => openLink(joinLink)} />
+          ) : null}
+          {me.role === 'student' && soon ? (
+            <Button
+              title={`Check in to ${deck[0].course?.code ?? 'class'}`}
+              kind={joinLink ? 'secondary' : 'primary'}
+              onPress={() => router.push('/check-in')}
+            />
           ) : null}
         </View>
       ) : null}

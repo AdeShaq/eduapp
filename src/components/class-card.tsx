@@ -15,6 +15,7 @@ import Animated, {
 
 import { dateTime, dayLabel, time } from '@/lib/dates';
 import { haptic } from '@/lib/haptics';
+import { placeOf } from '@/lib/link';
 import type { ClassSession } from '@/lib/types';
 import { useNow } from '@/lib/useNow';
 import { cover, radius, space, usePalette } from '@/theme';
@@ -42,6 +43,7 @@ function clock(start: number, end: number, now: number) {
 }
 
 type CardClass = Pick<ClassSession, 'starts_at' | 'ends_at' | 'location' | 'status' | 'kind' | 'original_starts_at'> & {
+  link?: string | null;
   course?: { code: string; title: string; color: string } | null;
 };
 
@@ -71,6 +73,7 @@ export function ClassCard({
   const { bg, ink } = cancelled ? { bg: p.surface, ink: p.text } : cover(s.course?.color);
   // A cancelled class is only ever cancelled, whoever was there.
   const mark = cancelled ? <Stamp label="Cancelled" color={p.danger} /> : stamp;
+  const place = placeOf({ location: s.location, link: s.link ?? null });
   const { caption, value } = clock(start, end, now);
 
   const elapsed = live ? (now - start) / (end - start) : 0;
@@ -116,10 +119,10 @@ export function ClassCard({
         <View style={[styles.between, { alignItems: 'flex-end', gap: space.lg }]}>
           <View style={{ flex: 1 }}>
             <T variant="meta" color={ink}>
-              Room
+              {s.location || !s.link ? 'Room' : 'Where'}
             </T>
-            <T variant="heading" color={ink} numberOfLines={1} style={s.location.length > 14 && { fontSize: 21 }}>
-              {s.location || 'Not set'}
+            <T variant="heading" color={ink} numberOfLines={1} style={place.length > 14 && { fontSize: 21 }}>
+              {place || 'Not set'}
             </T>
           </View>
           {mark ? (

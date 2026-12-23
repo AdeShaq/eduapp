@@ -51,10 +51,11 @@ function RootStack({ fontsReady }: { fontsReady: boolean }) {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="welcome" options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} />
             <Stack.Screen name="course/[id]/index" options={EXPAND} />
-            <Stack.Screen name="course/[id]/add-series" options={{ title: 'Weekly class', presentation: 'modal' }} />
+            <Stack.Screen name="course/[id]/add-series" options={{ title: 'Class', presentation: 'modal' }} />
             <Stack.Screen name="course/[id]/announce" options={{ title: 'Announcement', presentation: 'modal' }} />
             <Stack.Screen name="course/[id]/assignment" options={{ title: 'Assignment', presentation: 'modal' }} />
             <Stack.Screen name="course/[id]/exam" options={{ title: 'Exam', presentation: 'modal' }} />
+            <Stack.Screen name="course/[id]/register" options={{ title: 'Attendance register' }} />
             <Stack.Screen name="session/[id]" options={EXPAND} />
             <Stack.Screen name="check-in" options={{ title: 'Check in', presentation: 'modal' }} />
           </Stack.Protected>
@@ -63,7 +64,7 @@ function RootStack({ fontsReady }: { fontsReady: boolean }) {
             <Stack.Screen name="course/new" options={{ title: 'New course', presentation: 'modal' }} />
           </Stack.Protected>
           <Stack.Protected guard={signedIn && profile!.role === 'admin'}>
-            <Stack.Screen name="admin" options={{ title: 'Lecturer approvals' }} />
+            <Stack.Screen name="admin" options={{ title: 'Teaching accounts' }} />
           </Stack.Protected>
           <Stack.Screen name="reset-password" options={{ title: 'New password' }} />
         </Stack>

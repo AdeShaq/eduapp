@@ -56,13 +56,13 @@ function StudentStart() {
       steps={[
         {
           title: 'Join your first course',
-          body: 'Ask your lecturer for the 6-character course code',
+          body: 'Ask whoever teaches it for the 6-character course code',
           done: false,
           href: '/courses',
           action: 'Enter a code',
         },
         { title: 'See your week', body: 'Your classes, deadlines and exams fill in by themselves', done: false, action: '' },
-        { title: 'Check in at class', body: 'Scan the code on your lecturer’s screen', done: false, action: '' },
+        { title: 'Check in at class', body: 'Scan the code shown in class', done: false, action: '' },
       ]}
     />
   );
@@ -87,7 +87,7 @@ function TeacherStart({ courseId }: { courseId?: string }) {
         },
         {
           title: 'Add its weekly classes',
-          body: 'Once per class. The whole semester fills in',
+          body: 'Once per class. Every week after that fills in',
           done: !!series.data?.length,
           href: `/course/${courseId}/add-series` as Href,
           action: 'Add a class',
