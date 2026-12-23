@@ -75,7 +75,10 @@ export async function registerForPush(userId: string): Promise<string | null> {
 /** Call before signing out so a shared phone stops getting someone else's alerts. */
 export async function unregisterPush(userId: string) {
   const token = await AsyncStorage.getItem(TOKEN_KEY);
-  if (token) await removePushToken(userId, token).catch(() => {});
+  if (token) {
+    // If the server can't be told, stop this phone from receiving alerts at all.
+    await removePushToken(userId, token).catch(() => Notifications.unregisterForNotificationsAsync().catch(() => {}));
+  }
   await AsyncStorage.removeItem(TOKEN_KEY);
   if (native) await Notifications.cancelAllScheduledNotificationsAsync();
 }

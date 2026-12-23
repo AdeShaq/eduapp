@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "app.eduapp.mobile",
+      "allowBackup": false,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#2B45E0",
@@ -28,6 +29,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-secure-store",
       [
         "expo-splash-screen",
         {

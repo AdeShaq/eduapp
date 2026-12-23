@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { PREFIX } from './cache';
+import { clearCache, PREFIX } from './cache';
 import { isNotFound, supabase } from './supabase';
 import type { Profile } from './types';
 
@@ -54,7 +54,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await loadProfile(data.session);
       setLoading(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      // Also covers sessions ended by the server, so the next person on this phone never sees saved data.
+      if (event === 'SIGNED_OUT') clearCache().catch(() => {});
       setSession(s);
       // Don't await inside the callback: supabase-js holds a lock while it runs.
       setTimeout(() => loadProfile(s), 0);
@@ -79,7 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     refreshProfile: () => loadProfile(session),
     signOut: async () => {
-      await supabase.auth.signOut();
+      // 'local' ends this device's session even with no connection.
+      await supabase.auth.signOut({ scope: 'local' });
     },
   };
 

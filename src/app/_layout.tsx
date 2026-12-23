@@ -9,7 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Intro } from '@/components/intro';
 import { ToastHost } from '@/components/toast';
 import { Banner, T } from '@/components/ui';
-import { AuthProvider, useAuth } from '@/lib/auth';
+import { AuthProvider, canTeach, useAuth } from '@/lib/auth';
 import { isConfigured } from '@/lib/supabase';
 import { font, usePalette } from '@/theme';
 
@@ -50,7 +50,6 @@ function RootStack({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="welcome" options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} />
-            <Stack.Screen name="course/new" options={{ title: 'New course', presentation: 'modal' }} />
             <Stack.Screen name="course/[id]/index" options={EXPAND} />
             <Stack.Screen name="course/[id]/add-series" options={{ title: 'Weekly class', presentation: 'modal' }} />
             <Stack.Screen name="course/[id]/announce" options={{ title: 'Announcement', presentation: 'modal' }} />
@@ -58,8 +57,15 @@ function RootStack({ fontsReady }: { fontsReady: boolean }) {
             <Stack.Screen name="course/[id]/exam" options={{ title: 'Exam', presentation: 'modal' }} />
             <Stack.Screen name="session/[id]" options={EXPAND} />
             <Stack.Screen name="check-in" options={{ title: 'Check in', presentation: 'modal' }} />
+          </Stack.Protected>
+          {/* The database enforces these too; the guards keep the screens from opening by link. */}
+          <Stack.Protected guard={signedIn && canTeach(profile!)}>
+            <Stack.Screen name="course/new" options={{ title: 'New course', presentation: 'modal' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={signedIn && profile!.role === 'admin'}>
             <Stack.Screen name="admin" options={{ title: 'Lecturer approvals' }} />
           </Stack.Protected>
+          <Stack.Screen name="reset-password" options={{ title: 'New password' }} />
         </Stack>
       ) : null}
     </Intro>
