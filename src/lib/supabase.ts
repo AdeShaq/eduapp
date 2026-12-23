@@ -4,6 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
+import { secureSessionStorage } from './session-storage';
+
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -12,7 +14,10 @@ export const isConfigured = Boolean(url && anonKey);
 export const supabase = createClient(url ?? 'http://localhost:54321', anonKey ?? 'missing-key', {
   auth: {
     // During static web rendering there is no window, so skip persistent storage.
-    storage: Platform.OS === 'web' && typeof window === 'undefined' ? undefined : AsyncStorage,
+    storage: Platform.OS !== 'web' ? secureSessionStorage : typeof window === 'undefined' ? undefined : AsyncStorage,
+    // Email links carry a one-time code that only the device that asked can use,
+    // instead of the session itself.
+    flowType: 'pkce',
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
@@ -33,6 +38,7 @@ export const isNotFound = (e: unknown) => !!e && typeof e === 'object' && 'code'
 /** Turns a Supabase/Postgres error into a sentence suitable for the UI. */
 export function errorMessage(e: unknown): string {
   if (isNotFound(e)) return 'This is no longer available.';
+  if (e && typeof e === 'object' && 'code' in e && e.code === '23514') return 'Something here is too long or out of range.';
   if (e && typeof e === 'object' && 'message' in e && typeof e.message === 'string') {
     return e.message.replace(/^.*?exception: /i, '');
   }

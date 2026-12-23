@@ -1,8 +1,11 @@
+import * as Linking from 'expo-linking';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import { Banner, Button, Field, Label, Screen, Segmented, T } from '@/components/ui';
 import { goBack } from '@/lib/nav';
+import { MIN_PASSWORD, passwordProblem } from '@/lib/password';
+import { authErrorMessage } from '@/lib/sign-in-guard';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { space } from '@/theme';
 
@@ -17,8 +20,9 @@ export default function SignUp() {
   const [done, setDone] = useState(false);
 
   async function submit() {
-    if (password.length < 8) {
-      setError('Use at least 8 characters for your password.');
+    const problem = passwordProblem(password);
+    if (problem) {
+      setError(problem);
       return;
     }
     setBusy(true);
@@ -26,10 +30,10 @@ export default function SignUp() {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { full_name: fullName.trim(), role, department: department.trim() || null } },
+      options: { emailRedirectTo: Linking.createURL('/sign-in'), data: { full_name: fullName.trim(), role, department: department.trim() || null } },
     });
     setBusy(false);
-    if (error) setError(errorMessage(error));
+    if (error) setError(authErrorMessage(error) ?? errorMessage(error));
     else if (!data.session) setDone(true); // email confirmation is on
   }
 
@@ -79,7 +83,7 @@ export default function SignUp() {
             onChangeText={setPassword}
             secureTextEntry
             autoComplete="new-password"
-            hint="At least 8 characters"
+            hint={`At least ${MIN_PASSWORD} characters`}
           />
           <Button title="Create account" onPress={submit} loading={busy} disabled={!fullName.trim() || !email.trim() || !password} />
         </View>
