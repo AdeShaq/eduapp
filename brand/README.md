@@ -25,9 +25,19 @@ NODE_PATH=$(npm root -g) node icons.mjs ../assets/images        # app icons, nee
 
 It needs Node 22, Chrome and ffmpeg.
 
+## Campaign directions
+
+`directions.html` holds three previews: the empty hall, the timetable on a desk and the miniature campus. The scenes are `campaign/directions/*.py`, rendered in Blender. `pip install bpy`, then:
+
+```bash
+python campaign/directions/desk.py "$PWD/desk.png" final        # leave out "final" for a quick draft
+```
+
+Save the picture as `campaign/directions/desk.jpg`, then render `directions.html` like the guidelines, at 1080x1350.
+
 ## Pictures, codes and licences
 
-- The mockups are computer renders, not photographs. **No image here is AI-generated.**
+- The mockups and campaign previews are computer renders, not photographs. **No image here is AI-generated.**
 - The lecturer, courses, rooms and dates are made up. The QR code holds the app's real link format with the example code H4KX9P, which joins no real course.
 - Barlow and Barlow Condensed: SIL Open Font License. three.js: MIT. The licences are in `assets/`.
 - Colours are for screens. Ask a printer for a proof first.

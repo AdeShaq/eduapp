@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Three campaign directions</title>
+<style>
+@font-face{font-family:Display;src:url(assets/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:Text;src:url(assets/Barlow-Medium.ttf);font-weight:500}@font-face{font-family:Text;src:url(assets/Barlow-SemiBold.ttf);font-weight:600}
+*{box-sizing:border-box;margin:0}body{font:500 34px/1.3 Text}
+section{position:absolute;inset:0;width:1080px;height:1350px;overflow:hidden;visibility:hidden;color:var(--c)}section.on{visibility:visible}
+img,.grain{position:absolute;inset:0;width:100%;height:100%}.grain{mix-blend-mode:soft-light;opacity:.32}
+.logo{position:absolute;left:64px;top:60px;height:60px}
+h1{position:absolute;left:60px;top:158px;font:400 var(--s)/.94 Display;letter-spacing:-.012em}
+.foot{position:absolute;left:64px;right:64px;bottom:60px;display:flex;align-items:center;justify-content:space-between}
+.pill{background:var(--p);color:var(--pc);font:600 32px/84px Text;padding:0 40px;border-radius:32px}
+</style><body><script type="module">
+import { B } from "./brand.js";
+const W="#FFFFFF", ink=B.colours[2].hex, blue=B.colours[0].hex, orange=B.colours[3].hex;
+const D=[["hall",["Right hall.","Wrong time."],170,ink,blue,W,blue,ink],["desk",["Your 10am","is now 2pm."],190,W,W,ink,W,W],["campus",["PHY 211 has left","the building."],162,W,W,blue,W,W]];
+document.body.innerHTML=D.map(([f,h,s,c,p,pc,a,n])=>`<section style="--c:${c};--s:${s}px;--p:${p};--pc:${pc}"><img src="campaign/directions/${f}.jpg" alt=""><svg class="grain"><filter id="g${f}"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#g${f})"/></svg>
+<svg class="logo" viewBox="0 0 ${B.lockupWidth} 100"><path fill="${a}" d="${B.mark.onTime.frame}"/><path fill="${orange}" d="${B.mark.onTime.bar}"/><path fill="${n}" d="${B.word}"/></svg><h1>${h.join("<br>")}</h1><div class="foot"><span class="pill">Join with your class code</span></div></section>`).join("");
+const all=[...document.querySelectorAll("section")];window.renderAt=n=>all.forEach((s,i)=>s.classList.toggle("on",i===Math.floor(n)));window.FILM={duration:3,fps:30};
+window.ready=Promise.all([document.fonts.load("40px Display"),document.fonts.load("600 40px Text"),...[...document.images].map(i=>i.decode())]).then(()=>renderAt(0));
+</script></body></html>
