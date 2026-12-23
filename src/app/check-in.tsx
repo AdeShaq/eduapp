@@ -1,28 +1,37 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Form, useSubmit } from '@/components/forms';
-import { Banner, Button, Card, Field, Icon, Row, Screen, T } from '@/components/ui';
+import { Banner, Button, Screen, T } from '@/components/ui';
+import { CodeInput } from '@/components/code-input';
+import { ClassCard } from '@/components/class-card';
+import { Sparks, Stamp } from '@/components/stamp';
 import { goBack } from '@/lib/nav';
-import { checkIn } from '@/lib/data';
+import { checkIn, getSession } from '@/lib/data';
+import { time } from '@/lib/dates';
+import { useNow } from '@/lib/useNow';
 import { errorMessage } from '@/lib/supabase';
 import type { ClassSession } from '@/lib/types';
-import { radius, space, usePalette } from '@/theme';
+import { cover, radius, space } from '@/theme';
 
 const PREFIX = 'eduapp:checkin:';
 
 export default function CheckIn() {
-  const p = usePalette();
   const [code, setCode] = useState('');
   const [scanning, setScanning] = useState(false);
+  const now = useNow(10_000);
   const [done, setDone] = useState<ClassSession | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const handled = useRef(false);
 
+  const finish = async (s: ClassSession) => {
+    // The check-in answer has no course on it; the card needs its name and colour.
+    setDone(await getSession(s.id).catch(() => s));
+  };
+
   const { busy, error, setError, submit } = useSubmit(async () => {
-    const s = await checkIn(code);
-    setDone(s);
+    await finish(await checkIn(code));
   });
 
   async function startScan() {
@@ -37,13 +46,21 @@ export default function CheckIn() {
   if (done) {
     return (
       <Screen edges={['bottom']}>
-        <Card style={{ borderRadius: radius.xl, padding: space.xl, gap: space.md }}>
-          <Row>
-            <Icon name="checkmark-circle" size={24} color={p.positive} />
-            <T variant="heading">You’re checked in</T>
-          </Row>
-          <T tone="secondary">Your attendance has been recorded.</T>
-        </Card>
+        <View style={{ gap: space.xxl }}>
+          <ClassCard
+            s={done}
+            now={now}
+            still
+            stamp={<Stamp land delay={450} label="Present" detail={time(new Date().toISOString())} color={cover(done.course?.color).ink} />}
+          />
+          <View pointerEvents="none" style={styles.sparks}>
+            <Sparks delay={540} reach={150} />
+          </View>
+          <View style={{ gap: 4 }}>
+            <T variant="title">You’re checked in</T>
+            <T tone="secondary">Your attendance is recorded</T>
+          </View>
+        </View>
         <Button title="Done" onPress={() => goBack('/')} />
       </Screen>
     );
@@ -56,7 +73,7 @@ export default function CheckIn() {
         {error ? <Banner tone="danger">{error}</Banner> : null}
 
         {scanning ? (
-          <View style={{ height: 320, borderRadius: radius.lg, overflow: 'hidden' }}>
+          <View style={{ height: 340, borderRadius: radius.xl, overflow: 'hidden' }}>
             <CameraView
               style={{ flex: 1 }}
               facing="back"
@@ -68,28 +85,34 @@ export default function CheckIn() {
                 const scanned = data.slice(PREFIX.length);
                 setCode(scanned);
                 checkIn(scanned)
-                  .then(setDone)
+                  .then(finish)
                   .catch((e) => setError(errorMessage(e)));
               }}
             />
+            <View pointerEvents="none" style={styles.aim}>
+              <View style={styles.frame} />
+            </View>
           </View>
         ) : Platform.OS !== 'web' ? (
-          <Button title="Scan QR code" icon="scan-outline" kind="secondary" onPress={startScan} />
+          <Button title="Scan QR code" onPress={startScan} />
         ) : null}
 
-        <Field
-          label="Code"
-          value={code}
-          onChangeText={(t) => setCode(t.toUpperCase())}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={6}
-          placeholder="H4KX9P"
-          mono
-          onSubmitEditing={submit}
+        <CodeInput label="Check-in code" value={code} onChange={setCode} onSubmit={submit} />
+        <Button
+          title="Check in"
+          onPress={submit}
+          loading={busy}
+          disabled={code.length !== 6}
+          kind={Platform.OS === 'web' || scanning ? 'primary' : 'secondary'}
         />
-        <Button title="Check in" onPress={submit} loading={busy} disabled={code.trim().length !== 6} />
       </Form>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  // Centred on where the stamp lands.
+  sparks: { position: 'absolute', right: 84, top: 222, width: 1, height: 1 },
+  aim: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  frame: { width: 220, height: 220, borderRadius: radius.xl, borderWidth: 4, borderColor: '#FFFFFF' },
+});
