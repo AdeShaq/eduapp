@@ -1,6 +1,6 @@
-# Running EduAPP on a real phone
+# Running Attenda on a real phone
 
-Push notifications don't work in Expo Go on Android, so testing them needs a **development build**: EduAPP's own app, installed on the phone, loading its code from your computer.
+Push notifications don't work in Expo Go on Android, so testing them needs a **development build**: Attenda's own app, installed on the phone, loading its code from your computer.
 
 You need [Node.js](https://nodejs.org) (LTS), Git and a free [Expo account](https://expo.dev/signup).
 
@@ -10,8 +10,8 @@ You need [Node.js](https://nodejs.org) (LTS), Git and a free [Expo account](http
 ## 1. Get the project running
 
 ```bash
-git clone https://github.com/AdeShaq/eduapp.git
-cd eduapp
+git clone https://github.com/AdeShaq/attenda.git
+cd attenda
 npm ci
 ```
 
@@ -61,7 +61,7 @@ Then, with the phone and computer on the same Wi-Fi:
 npx expo start
 ```
 
-Open EduAPP on the phone and pick your computer from the list, or scan the QR code in the terminal. If they can't find each other, use `npx expo start --tunnel`.
+Open Attenda on the phone and pick your computer from the list, or scan the QR code in the terminal. If they can't find each other, use `npx expo start --tunnel`.
 
 You only need a new build after changing native packages or `app.json`. Other code changes load straight from your computer.
 

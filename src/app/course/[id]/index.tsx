@@ -135,7 +135,7 @@ export default function CourseScreen() {
           <Button
             title="Share code"
             kind="secondary"
-            onPress={() => shareText(`Join ${c.code} ${c.title} on EduAPP with code ${c.join_code}`)}
+            onPress={() => shareText(`Join ${c.code} ${c.title} on Attenda with code ${c.join_code}`)}
           />
         </Section>
       ) : null}

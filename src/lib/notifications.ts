@@ -57,7 +57,7 @@ export async function askToNotify(): Promise<boolean> {
 export async function registerForPush(userId: string): Promise<string | null> {
   if (!native) return 'Push notifications need the iOS or Android app.';
   if (!Device.isDevice) return 'Push notifications need a physical device.';
-  if (!(await askToNotify())) return 'Notifications are turned off for EduAPP in system settings.';
+  if (!(await askToNotify())) return 'Notifications are turned off for Attenda in system settings.';
 
   const projectId =
     Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId ?? undefined;

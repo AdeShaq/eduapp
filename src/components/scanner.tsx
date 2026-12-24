@@ -7,7 +7,7 @@ import { radius, space } from '@/theme';
 
 import { Banner, Button } from './ui';
 
-/** A button that opens the camera and hands back the first EduAPP code it sees. */
+/** A button that opens the camera and hands back the first Attenda code it sees. */
 export function Scanner({ onScan }: { onScan: (scan: { kind: CodeKind; code: string }) => void }) {
   const [permission, requestPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(false);
@@ -27,11 +27,11 @@ export function Scanner({ onScan }: { onScan: (scan: { kind: CodeKind; code: str
   return (
     <View style={{ gap: space.lg }}>
       {problem === 'denied' ? (
-        <Banner tone="danger">EduAPP can’t use the camera. Allow it in your phone’s settings, or type the code</Banner>
+        <Banner tone="danger">Attenda can’t use the camera. Allow it in your phone’s settings, or type the code</Banner>
       ) : problem === 'camera' ? (
         <Banner tone="danger">The camera didn’t start. Try again, or type the code</Banner>
       ) : problem === 'other-code' ? (
-        <Banner>That QR code isn’t from EduAPP. Point the camera at the one shown in class</Banner>
+        <Banner>That QR code isn’t from Attenda. Point the camera at the one shown in class</Banner>
       ) : null}
       {scanning ? (
         <View style={styles.camera}>

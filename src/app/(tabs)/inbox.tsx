@@ -17,7 +17,7 @@ const KINDS: Record<NotificationKind, string> = {
   announcement: 'Announcement',
   assignment: 'Assignment',
   exam: 'Exam',
-  system: 'EduAPP',
+  system: 'Attenda',
 };
 
 function open(item: InboxItem) {
